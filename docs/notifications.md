@@ -1,7 +1,10 @@
 # Notifications
 
 `NotificationService` (`raindrop/v1/notifications.proto`) is announced by the capability
-`notifications.v1`. Every call needs a session; registering a push target needs one bound to a device.
+`notifications.v1`. A server announces it, and runs `NotificationService`, only while its owner has turned
+notifications on (off by default); without the capability a client shows no unread state and offers no
+mute, and a call to a server that has them off fails with `notifications_disabled` (`UNAVAILABLE`).
+Every call needs a session; registering a push target needs one bound to a device.
 
 ## What each server keeps per account
 

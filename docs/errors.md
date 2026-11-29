@@ -27,7 +27,7 @@ The server's domain layer throws `ApiException` with a kind; the gRPC layer maps
 | not found | `NOT_FOUND` | `channel_not_found`, `attachment_not_found` |
 | conflict | `FAILED_PRECONDITION` | `username_taken`, `epoch_conflict`, `stale_epoch`, `report_mismatch`, `upload_offset_mismatch`, `camera_limit_reached`, `screen_share_limit_reached` |
 | too large | `RESOURCE_EXHAUSTED` | `chunk_too_large` |
-| unavailable | `UNAVAILABLE` | `voice_unavailable`, `push_unavailable` |
+| unavailable | `UNAVAILABLE` | `voice_unavailable`, `push_unavailable`, `notifications_disabled` |
 | anything unexpected | `INTERNAL` | `internal_error` |
 
 Clients must not branch on the status code where a reason exists. Several reasons share a status, and
@@ -82,6 +82,7 @@ waiting), and `invalid_claim` (a claim code that is wrong, spent, lapsed or for 
 `invalid_cursor`, `encryption_required`, `not_encrypted`, `invalid_reason`, `invalid_attestation`
 
 **Notifications** (`NotificationService`)
+`notifications_disabled` (the server's owner has notifications off; `UNAVAILABLE`, returned for every call),
 `invalid_mute` (an `until` that has already passed, or no scope), `invalid_push_target` (an unknown
 platform, a `payload_key` that is not 32 bytes, or an empty or over-long `gateway_token` or `tag`),
 `push_unavailable` (this server has no push gateway configured; `UNAVAILABLE`). A channel the caller
