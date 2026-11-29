@@ -1,0 +1,197 @@
+syntax = "proto3";
+
+package raindrop.v1;
+
+import "google/protobuf/timestamp.proto";
+
+option csharp_namespace = "RaindropServer.Grpc.Protocol";
+
+// What the caller has read, what they muted, and where to push to their phones. Every piece of it is
+// per account and lives on this server, so each of the account's devices sees the same state, and a
+// change made on one arrives on the others' event streams (read_markers_updated, mute_updated). Needs
+// the capability "notifications.v1".
+service NotificationService {
+  // The caller's read markers and mutes, for every channel they can see.
+  rpc GetNotificationState(GetNotificationStateRequest) returns (GetNotificationStateResponse);
+
+  // Move the caller's read marker in a channel up to a message. A marker never moves back: a message
+  // older than the marker leaves it where it is.
+  rpc MarkChannelRead(MarkChannelReadRequest) returns (MarkChannelReadResponse);
+
+  // Move the caller's read marker in every channel they can see up to its newest message.
+  rpc MarkServerRead(MarkServerReadRequest) returns (MarkServerReadResponse);
+
+  // Mute or unmute a channel or the whole server, for the caller only.
+  rpc SetMute(SetMuteRequest) returns (SetMuteResponse);
+
+  // Push to this device while it has no event stream open: needs a bound session (device_required).
+  // One target per device: registering again replaces it.
+  rpc RegisterPushTarget(RegisterPushTargetRequest) returns (RegisterPushTargetResponse);
+
+  // Stop pushing to this device.
+  rpc UnregisterPushTarget(UnregisterPushTargetRequest) returns (UnregisterPushTargetResponse);
+}
+
+// A place in a channel's timeline. Timelines are ordered by sent_at, then by message_id as text, so
+// positions are compared in that order and never by id alone.
+message MessagePosition {
+  google.protobuf.Timestamp sent_at = 1;
+  // Empty for a marker that no message set: the account had read everything before sent_at (the time
+  // it first joined the server).
+  string message_id = 2;
+}
+
+// What a mute covers.
+message NotificationScope {
+  // Exactly one.
+  oneof scope {
+    string channel_id = 1;
+    ServerScope server = 2;
+  }
+}
+
+// The whole server: every channel in it, including ones created later.
+message ServerScope {}
+
+// A mute in force.
+message Mute {
+  // When it ends, by the server's clock; absent: until it is turned off.
+  optional google.protobuf.Timestamp until = 1;
+}
+
+// One channel, as the caller's notifications see it.
+message ChannelNotificationState {
+  string channel_id = 1;
+  // The newest message in the channel that the caller did not write and that is not deleted; absent
+  // when there is none.
+  optional MessagePosition latest = 2;
+  // Everything up to here has been read. The channel is unread when latest is after it.
+  MessagePosition read_up_to = 3;
+  // Absent: not muted. A mute that has ended is absent.
+  optional Mute mute = 4;
+}
+
+// One read marker that moved.
+message ReadMarker {
+  string channel_id = 1;
+  MessagePosition read_up_to = 2;
+}
+
+// Asks for the caller's state.
+message GetNotificationStateRequest {}
+
+// The caller's state.
+message GetNotificationStateResponse {
+  // The whole server's mute; absent: not muted. A channel is quiet while either it or the server is
+  // muted.
+  optional Mute server_mute = 1;
+  // Every channel the caller can see.
+  repeated ChannelNotificationState channels = 2;
+}
+
+// Marks a channel read up to a message.
+message MarkChannelReadRequest {
+  string channel_id = 1;
+  // A message in that channel; its position is the server's, so a client never sends a time.
+  string message_id = 2;
+}
+
+// The marker as it is now, which may be later than the message asked for.
+message MarkChannelReadResponse {
+  ReadMarker marker = 1;
+}
+
+// Marks every channel the caller can see read.
+message MarkServerReadRequest {}
+
+// Every marker that moved.
+message MarkServerReadResponse {
+  repeated ReadMarker markers = 1;
+}
+
+// Sets or clears a mute.
+message SetMuteRequest {
+  NotificationScope scope = 1;
+  // Absent: unmute. An until that has already passed is refused with invalid_mute.
+  optional Mute mute = 2;
+}
+
+// The mute as it is now.
+message SetMuteResponse {
+  NotificationScope scope = 1;
+  optional Mute mute = 2;
+}
+
+// Which push service a target is reached through.
+enum PushPlatform {
+  PUSH_PLATFORM_UNSPECIFIED = 0;
+  PUSH_PLATFORM_APNS = 1;
+  PUSH_PLATFORM_FCM = 2;
+}
+
+// Registers this device for pushes.
+message RegisterPushTargetRequest {
+  PushPlatform platform = 1;
+  // What the push gateway (GetServerInfoResponse.push_gateway_url) returned when the device
+  // registered with it. Opaque to this server, which never sees the device's APNs or FCM token.
+  string gateway_token = 2;
+  // 32 bytes, AES-256-GCM. The server encrypts every push to this device with it, so the gateway,
+  // Apple and Google see none of what a push says.
+  bytes payload_key = 3;
+  // Up to 64 characters the device chooses, echoed in every push, so a device signed in to several
+  // servers knows which one a push came from.
+  string tag = 4;
+}
+
+// Registered.
+message RegisterPushTargetResponse {}
+
+// Unregisters this device.
+message UnregisterPushTargetRequest {}
+
+// Unregistered, or never was.
+message UnregisterPushTargetResponse {}
+
+// The plaintext of an encrypted push, in the proto3 JSON mapping (lowerCamelCase names, RFC 3339
+// times) so the phones' own push handlers can read it without a protobuf runtime. It is encrypted
+// with AES-256-GCM under the device's payload_key and sent as nonce (12 bytes) ‖ ciphertext ‖ tag
+// (16 bytes), with no associated data. Only devices decode it; nothing on the wire carries it
+// unencrypted.
+message PushPayload {
+  // Exactly one.
+  oneof kind {
+    // A message arrived in a channel the device's user can see and has not muted.
+    PushMessage message = 1;
+    // The user read a channel on another device: remove what is shown for it.
+    PushClear clear = 2;
+  }
+  // RegisterPushTargetRequest.tag.
+  string tag = 3;
+}
+
+// What a message push shows: who wrote where, never what.
+message PushMessage {
+  string channel_id = 1;
+  string channel_name = 2;
+  string message_id = 3;
+  string author_id = 4;
+  string author_name = 5;
+  google.protobuf.Timestamp sent_at = 6;
+}
+
+// A channel was read on another device.
+message PushClear {
+  string channel_id = 1;
+}
+
+// To the account's own streams: read markers moved.
+message ReadMarkersEvent {
+  repeated ReadMarker markers = 1;
+}
+
+// To the account's own streams: a mute was set or cleared.
+message MuteEvent {
+  NotificationScope scope = 1;
+  // Absent: no longer muted.
+  optional Mute mute = 2;
+}

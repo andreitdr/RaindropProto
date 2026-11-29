@@ -21,6 +21,7 @@ protocol LiveKit's client SDK speaks.
 | `delivery.proto` | `DeliveryService` | The MLS delivery service: groups, commits, key packages, Welcomes |
 | `attachments.proto` | `AttachmentService` | Encrypted file upload (client stream) and download (server stream) |
 | `events.proto` | `EventService` | The bidirectional push stream |
+| `notifications.proto` | `NotificationService` | Read markers, mutes and phone push targets |
 | `payload.proto` | — | The plaintext inside an end-to-end encrypted message (clients only) |
 
 Start with [`docs/`](docs/README.md).

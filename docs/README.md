@@ -6,3 +6,5 @@
   upload and download streams
 - [Code generation](codegen.md): how the server and the client turn these files into code, and the
   versions that must line up
+- [Notifications](notifications.md): read markers, mutes, hidden event streams and the encrypted phone
+  push, end to end

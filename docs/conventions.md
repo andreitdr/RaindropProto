@@ -15,9 +15,11 @@
   can grow a field without affecting another RPC.
 - A response that returns one entity wraps it (`CreateChannelResponse { Channel channel = 1; }`), which
   leaves room for metadata next to it later.
-- Lists are returned in full. Message history is the only paged call: it uses an opaque
-  `next_cursor` string that clients pass back untouched and never parse.
-- Nothing sensitive goes in metadata except the session token (`authorization: Bearer <token>`).
+- Lists are returned in full. Message history is the only paged call: it uses opaque
+  `next_cursor` (older) and `newer_cursor` (newer, for a page read around a message) strings that
+  clients pass back untouched and never parse.
+- Nothing sensitive goes in metadata except the session token (`authorization: Bearer <token>`). The
+  one other header is `raindrop-presence: hidden` on the event stream (see [streams](streams.md)).
   Usernames, ids and passwords travel in request bodies, inside TLS.
 
 ## Types
@@ -48,7 +50,7 @@ generically renders a value it does not know:
 - plugin event types
 
 **Closed sets are enums** that only a protocol change can extend: `Presence`, `UserState`, `RoleKind`,
-`AttachmentKind` and `UploadState`.
+`AttachmentKind`, `UploadState` and `PushPlatform`.
 - Each has `<ENUM>_UNSPECIFIED = 0`. proto3 enums are open, so a value from a newer server decodes to
   something a client does not recognise, which it treats as `UNSPECIFIED`.
 - `Presence` is sorted by the client's own display order, never by its numbers. A new presence value
@@ -64,6 +66,7 @@ empty, the field is `optional` (scalars) or a wrapper message (lists):
 | `UpdateRoleRequest.permissions` (`PermissionSet`) | leave the role's permissions alone | the role grants nothing |
 | `AttachmentPolicy.allowed_extensions` (`ExtensionList`) | any extension that is not blocked | no extension is allowed |
 | `ReportMessageRequest.attested_files` (`AttestedFiles`) | a v1 attestation | a v2 attestation over no files |
+| `SetMuteRequest.mute` (`Mute`) | unmute | — (`Mute.until` absent: muted until turned off) |
 | Any `optional` scalar | not set / unknown / not applicable | — |
 
 ## Evolving the schema

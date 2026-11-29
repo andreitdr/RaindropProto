@@ -17,7 +17,9 @@ service TextChannelService {
   // any attachment_ids.
   rpc SendEncryptedMessage(SendEncryptedMessageRequest) returns (SendEncryptedMessageResponse);
 
-  // One page of history, newest page first; follow next_cursor further into the past.
+  // One page of history, newest page first; follow next_cursor further into the past. With
+  // around_message_id, the page around that message instead; follow newer_cursor (as after) back
+  // towards the present.
   rpc GetHistory(GetHistoryRequest) returns (GetHistoryResponse);
 
   // Delete a message: your own always, anyone else's with manage_messages. The row stays as a tombstone.
@@ -123,6 +125,13 @@ message GetHistoryRequest {
   optional string before = 2;
   // Absent: the server's default page size. More than its maximum is trimmed.
   optional int32 limit = 3;
+  // The page centred on this message (about half the limit on each side). Refused with
+  // message_not_found when it is not in the channel. Not with before or after. Needs the capability
+  // "history.around.v1".
+  optional string around_message_id = 4;
+  // newer_cursor from a previous page: the page just after it, towards the present. Not with before.
+  // Needs the capability "history.around.v1".
+  optional string after = 5;
 }
 
 // One page, oldest first as it is rendered.
@@ -131,6 +140,9 @@ message GetHistoryResponse {
   repeated ChannelMessage messages = 2;
   // For the page before this one; absent at the beginning of the channel.
   optional string next_cursor = 3;
+  // For the page after this one, passed as after; absent when this page ends at the newest message.
+  // Only set for a page read with around_message_id or after.
+  optional string newer_cursor = 4;
 }
 
 // Deletes a message.

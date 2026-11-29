@@ -36,4 +36,9 @@ message GetServerInfoResponse {
   // Optional features, e.g. "e2ee.delivery.v1", "attachments.v1". An open set: a client ignores
   // names it does not know.
   repeated string capabilities = 5;
+
+  // The push gateway this server sends phone pushes through. A device registers with this gateway
+  // first (only one the app trusts; see NotificationService.RegisterPushTarget). Absent: this server
+  // does not push.
+  optional string push_gateway_url = 6;
 }

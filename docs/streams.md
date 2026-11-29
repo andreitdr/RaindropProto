@@ -32,8 +32,14 @@ client                                   server
     goes offline.
 - **The server never waits for a slow client.** Each stream has a bounded outbox. A client that falls
   behind it is cut off with `too_slow`, and reconnecting re-reads what it missed.
-- **The client sends only heartbeats and resubscribes.** Actions (sending a message, committing,
-  joining a call) stay unary calls, where errors and retries are per action.
+- **Hidden streams.** A stream opened with the request header `raindrop-presence: hidden` receives
+  every event and keeps the session alive, but does not make its member online. A client uses it to
+  follow servers in the background for notifications without appearing online on them. A
+  `SetPresence{visible}` frame switches the stream either way without reconnecting; the member is
+  online while at least one of their streams is visible. A server without `notifications.v1` ignores
+  the header, so the stream counts as visible there.
+- **The client sends only heartbeats, resubscribes and `SetPresence`.** Actions (sending a message,
+  committing, joining a call) stay unary calls, where errors and retries are per action.
 
 ## `AttachmentService.Upload`: client-streaming
 

@@ -27,7 +27,7 @@ The server's domain layer throws `ApiException` with a kind; the gRPC layer maps
 | not found | `NOT_FOUND` | `channel_not_found`, `attachment_not_found` |
 | conflict | `FAILED_PRECONDITION` | `username_taken`, `epoch_conflict`, `stale_epoch`, `report_mismatch`, `upload_offset_mismatch`, `camera_limit_reached`, `screen_share_limit_reached` |
 | too large | `RESOURCE_EXHAUSTED` | `chunk_too_large` |
-| unavailable | `UNAVAILABLE` | `voice_unavailable` |
+| unavailable | `UNAVAILABLE` | `voice_unavailable`, `push_unavailable` |
 | anything unexpected | `INTERNAL` | `internal_error` |
 
 Clients must not branch on the status code where a reason exists. Several reasons share a status, and
@@ -44,7 +44,7 @@ the reason is the contract.
 | `too_slow` | `RESOURCE_EXHAUSTED` | reconnect (it fell more than the outbox behind) |
 | `server_stopping` | `UNAVAILABLE` | reconnect with backoff |
 | `connection_lost` | `UNAVAILABLE` | reconnect; no heartbeat arrived within the timeout |
-| `invalid_frame` | `INVALID_ARGUMENT` | a client bug: it sent something other than a heartbeat or resubscribe |
+| `invalid_frame` | `INVALID_ARGUMENT` | a client bug: it sent something other than a heartbeat, resubscribe or presence frame |
 
 A transport failure with no `ErrorInfo` at all (network gone, TLS refused) is handled by the client's own
 connection logic: backoff for the network, and certificate-change handling for a refused pin.
@@ -80,6 +80,12 @@ waiting), and `invalid_claim` (a claim code that is wrong, spent, lapsed or for 
 `invalid_channel_type`, `channel_type_unsupported`, `invalid_channel_name`, `channel_name_taken`,
 `channel_not_found`, `wrong_channel_type`, `invalid_message`, `message_too_long`, `message_not_found`,
 `invalid_cursor`, `encryption_required`, `not_encrypted`, `invalid_reason`, `invalid_attestation`
+
+**Notifications** (`NotificationService`)
+`invalid_mute` (an `until` that has already passed, or no scope), `invalid_push_target` (an unknown
+platform, a `payload_key` that is not 32 bytes, or an empty or over-long `gateway_token` or `tag`),
+`push_unavailable` (this server has no push gateway configured; `UNAVAILABLE`). A channel the caller
+cannot see is `channel_not_found`, and a message not in the channel `message_not_found`.
 
 **End-to-end encryption**
 `device_required`, `invalid_certificate`, `identity_mismatch`, `device_exists`, `device_not_found`,

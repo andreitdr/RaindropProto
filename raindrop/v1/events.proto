@@ -6,6 +6,7 @@ import "google/protobuf/duration.proto";
 import "raindrop/v1/channels.proto";
 import "raindrop/v1/devices.proto";
 import "raindrop/v1/members.proto";
+import "raindrop/v1/notifications.proto";
 import "raindrop/v1/roles.proto";
 import "raindrop/v1/text.proto";
 import "raindrop/v1/voice.proto";
@@ -23,12 +24,15 @@ service EventService {
   rpc Connect(stream ConnectRequest) returns (stream ConnectResponse);
 }
 
-// The client's half of the stream.
+// The client's half of the stream. A stream opened with the request header
+// "raindrop-presence: hidden" does not make its member online (a client following a server in the
+// background); SetPresence changes that later.
 message ConnectRequest {
   // Exactly one per frame.
   oneof frame {
     Heartbeat heartbeat = 1;
     Resubscribe resubscribe = 2;
+    SetPresence set_presence = 3;
   }
 }
 
@@ -39,6 +43,12 @@ message Heartbeat {}
 // Asks for a fresh ready on the same stream, e.g. after the app was suspended, so the client re-reads
 // without reconnecting.
 message Resubscribe {}
+
+// Whether this stream counts towards its member being online. A member is online while at least one
+// of their streams is visible. A hidden stream still receives every event and keeps the session alive.
+message SetPresence {
+  bool visible = 1;
+}
 
 // The server's half of the stream.
 message ConnectResponse {
@@ -95,6 +105,11 @@ message ServerEvent {
     RecoveryChangedEvent recovery_changed = 25;
     // A channel's group started a new generation: leave the old one and join this one.
     GroupResetEvent group_reset = 26;
+
+    // To the account's own streams: read markers moved, on this device or another.
+    ReadMarkersEvent read_markers_updated = 27;
+    // To the account's own streams: a channel or the server was muted or unmuted.
+    MuteEvent mute_updated = 28;
 
     // An event a server plugin publishes. Built-in events never use it.
     PluginEvent plugin = 100;
