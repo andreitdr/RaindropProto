@@ -135,6 +135,9 @@ message MemberEvent {
   string user_id = 1;
   // Their username now; absent once they have left and it has been erased.
   optional string username = 2;
+  // On member_left only, why: "left" (their own choice), "kicked" or "banned". An open set; absent
+  // from older servers, which read as "left".
+  optional string reason = 3;
 }
 
 // A member came online or went offline.

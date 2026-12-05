@@ -69,6 +69,15 @@ empty, the field is `optional` (scalars) or a wrapper message (lists):
 | `SetMuteRequest.mute` (`Mute`) | unmute | — (`Mute.until` absent: muted until turned off) |
 | Any `optional` scalar | not set / unknown / not applicable | — |
 
+## Waiting and machine-readable facts
+
+- **A refusal that waiting will fix carries `google.rpc.RetryInfo`.** It sits in the
+  `grpc-status-details-bin` trailer next to the `ErrorInfo`; its `retry_delay` is how long to wait.
+  `rate_limited` always has it. A client should wait at least that long before trying again.
+- **`ErrorInfo.metadata` may carry machine-readable facts** about a refusal, as string pairs. The `reason`
+  stays the contract and the status message stays the text for people; clients that do not know a key
+  ignore it.
+
 ## Evolving the schema
 
 - Add fields with new numbers. Never renumber, retype or reuse a number. Delete a field with

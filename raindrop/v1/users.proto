@@ -70,6 +70,9 @@ enum UserState {
   USER_STATE_LEFT_PRESERVED = 3;
   // Left and erased; the UUID may register again from scratch.
   USER_STATE_ERASED = 4;
+  // Removed by a moderator, kicked or banned; the account and its data are kept. Signing in is refused
+  // with "banned" while the removal lasts.
+  USER_STATE_REMOVED = 5;
 }
 
 // The caller's own account.
@@ -129,6 +132,8 @@ message RegisterRequest {
   string user_id = 1;
   string username = 2;
   string password = 3;
+  // An invite code. Needed when the server's registration is "invite" (GetServerInfo); ignored otherwise.
+  optional string invite_code = 4;
 }
 
 // The new account's first session.
@@ -194,6 +199,9 @@ message CompleteAuthRequest {
   // devices, vault and authenticator are reset first, as ResetIdentity resets them, and every member
   // is sent identity_reset. For a person who lost every device, the recovery words and any backup.
   optional string claim_code = 8;
+  // An invite code. Needed when the UUID has no account yet (or an erased one) and the server's
+  // registration is "invite" (GetServerInfo); ignored otherwise.
+  optional string invite_code = 9;
 }
 
 // The new session, already bound to the device.

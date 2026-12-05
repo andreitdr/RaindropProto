@@ -41,4 +41,9 @@ message GetServerInfoResponse {
   // first (only one the app trusts; see NotificationService.RegisterPushTarget). Absent: this server
   // does not push.
   optional string push_gateway_url = 6;
+
+  // Who may join: "open" (anyone who can reach the server) or "invite" (a new account needs an invite
+  // code, CompleteAuthRequest.invite_code). An open set; absent means "open", as every server was
+  // before invites existed.
+  optional string registration = 7;
 }

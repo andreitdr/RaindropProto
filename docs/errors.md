@@ -23,7 +23,7 @@ The server's domain layer throws `ApiException` with a kind; the gRPC layer maps
 |---|---|---|
 | bad request | `INVALID_ARGUMENT` | `invalid_username`, `invalid_mls_message`, `message_too_long` |
 | unauthorized | `UNAUTHENTICATED` | `missing_token`, `invalid_session`, `invalid_credentials` |
-| forbidden | `PERMISSION_DENIED` | `missing_permission`, `device_required`, `account_left` |
+| forbidden | `PERMISSION_DENIED` | `missing_permission`, `device_required`, `account_left`, `banned`, `invite_required` |
 | not found | `NOT_FOUND` | `channel_not_found`, `attachment_not_found` |
 | conflict | `FAILED_PRECONDITION` | `username_taken`, `epoch_conflict`, `stale_epoch`, `report_mismatch`, `upload_offset_mismatch`, `camera_limit_reached`, `screen_share_limit_reached` |
 | too large | `RESOURCE_EXHAUSTED` | `chunk_too_large` |
@@ -44,6 +44,7 @@ the reason is the contract.
 | `too_slow` | `RESOURCE_EXHAUSTED` | reconnect (it fell more than the outbox behind) |
 | `server_stopping` | `UNAVAILABLE` | reconnect with backoff |
 | `connection_lost` | `UNAVAILABLE` | reconnect; no heartbeat arrived within the timeout |
+| `removed_from_server` | `PERMISSION_DENIED` | stop and do not reconnect: a moderator kicked or banned this member. Signing in again fails with `banned` |
 | `invalid_frame` | `INVALID_ARGUMENT` | a client bug: it sent something other than a heartbeat, resubscribe or presence frame |
 
 A transport failure with no `ErrorInfo` at all (network gone, TLS refused) is handled by the client's own
@@ -64,7 +65,8 @@ the endpoint that produces it in `RaindropServer/docs/`.
 `account_left`, `no_preserved_account`, `invalid_challenge` (a sign-in nonce that is unknown, used, lapsed
 or issued for another UUID), `auth_unavailable` (the server has no identity key for devices to sign
 against), `auth_busy` (too many sign-in challenges outstanding), `rate_limited` (too many session-less calls from
-one address this minute; `RESOURCE_EXHAUSTED`), `authenticator_required`, `invalid_authenticator_code`,
+one address this minute, or, for a signed-in caller, too many calls of one kind from this account;
+`RESOURCE_EXHAUSTED`, with a `google.rpc.RetryInfo` saying how long to wait), `authenticator_required`, `invalid_authenticator_code`,
 `authenticator_locked` (too many wrong codes; wait), and for a device waiting to get in without an
 authenticator code (`RequestRecovery`): `recovery_pending` (the wait is still running; `CompleteAuth`
 without a code), `recovery_cancelled` (one of the account's devices cancelled this device's wait),
@@ -75,6 +77,18 @@ waiting), and `invalid_claim` (a claim code that is wrong, spent, lapsed or for 
 **Roles and members**
 `invalid_role_name`, `role_name_taken`, `role_not_found`, `invalid_permission`, `role_immutable`,
 `role_not_assignable`, `last_owner`, `member_not_found`, `missing_permission`
+
+**Removing members and invites** (`MemberService`, and joining a server)
+`banned` (`PERMISSION_DENIED`; a ban or a kick in force for this account. `ErrorInfo.metadata["until"]` is
+the ISO-8601 UTC end of a kick and is absent for a ban), `invite_required` (`PERMISSION_DENIED`; the server
+only lets people in with an invite and none was given), `invite_invalid` (`PERMISSION_DENIED`; the code is
+unknown, used up, expired or withdrawn, and the server does not say which), `cannot_remove_member`
+(`PERMISSION_DENIED`; the target is the caller, an owner, or holds a permission the caller lacks),
+`member_not_found` (`NOT_FOUND`; also for unbanning or removing someone unknown), `invalid_removal`
+(`INVALID_ARGUMENT`; a kick without an end, an end in the past or beyond the server's maximum, a ban with an
+end, an unspecified kind, or a reason over 500 characters), `invalid_invite` (`INVALID_ARGUMENT`;
+`max_uses` below 1, or an expiry not in the future). `removed_from_server` (`PERMISSION_DENIED`) is how the
+event stream ends for a member who was just kicked or banned, see above.
 
 **Channels and messages**
 `invalid_channel_type`, `channel_type_unsupported`, `invalid_channel_name`, `channel_name_taken`,
@@ -116,7 +130,7 @@ call is taken; turning a camera on without the `video` permission is `missing_pe
 asking for sound, is `invalid_payload`.
 
 **Event stream**
-`session_ended`, `too_slow`, `server_stopping`, `connection_lost`
+`session_ended`, `too_slow`, `server_stopping`, `connection_lost`, `removed_from_server`
 
 ## Client-side codes
 

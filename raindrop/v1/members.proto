@@ -4,10 +4,44 @@ package raindrop.v1;
 
 option csharp_namespace = "RaindropServer.Grpc.Protocol";
 
+import "google/protobuf/timestamp.proto";
+
 // The roster: who is on this server and whether each of them is around. A member is an active user.
 service MemberService {
   // Every active member, ordered by presence and then by username.
   rpc ListMembers(ListMembersRequest) returns (ListMembersResponse);
+
+  // Removes a member from the server now: their sessions end, they leave every channel's encrypted
+  // group, and they cannot sign in again until the removal ends. A kick lasts until `until` and needs
+  // kick_members; a ban lasts until it is lifted and needs ban_members. Nobody may remove themselves, an
+  // owner, or a member holding a permission the caller does not. The account and its messages are kept.
+  rpc RemoveMember(RemoveMemberRequest) returns (RemoveMemberResponse);
+
+  // Lifts a kick or a ban early. Needs the permission that removing that way needs.
+  rpc UnbanMember(UnbanMemberRequest) returns (UnbanMemberResponse);
+
+  // Every kick and ban still in force. Needs kick_members or ban_members.
+  rpc ListBans(ListBansRequest) returns (ListBansResponse);
+
+  // Makes an invite code: on a server whose registration is "invite", the only way a new account
+  // gets in. The code is returned once and never again — the server keeps only its hash. Needs
+  // create_invites.
+  rpc CreateInvite(CreateInviteRequest) returns (CreateInviteResponse);
+
+  // Every invite not yet revoked, used up or expired. Needs create_invites.
+  rpc ListInvites(ListInvitesRequest) returns (ListInvitesResponse);
+
+  // Withdraws an invite; nobody can join with it afterwards. Needs create_invites.
+  rpc RevokeInvite(RevokeInviteRequest) returns (RevokeInviteResponse);
+}
+
+// How a member was removed. A closed set: an unknown value decodes to UNSPECIFIED.
+enum RemovalKind {
+  REMOVAL_KIND_UNSPECIFIED = 0;
+  // Out until a time the moderator chose.
+  REMOVAL_KIND_KICK = 1;
+  // Out until somebody lifts it.
+  REMOVAL_KIND_BAN = 2;
 }
 
 // Whether a member is around right now. Derived from their sessions and event streams, never stored.
@@ -32,4 +66,98 @@ message ListMembersRequest {}
 // Every active member. Members who have left are not here at all.
 message ListMembersResponse {
   repeated Member members = 1;
+}
+
+// Removes one member.
+message RemoveMemberRequest {
+  string user_id = 1;
+  RemovalKind kind = 2;
+  // When a kick ends: in the future, and no further ahead than the server allows (30 days unless its
+  // owner changed it). Required for a kick; must be absent for a ban.
+  optional google.protobuf.Timestamp until = 3;
+  // Why, for the moderators who read the ban list. Never shown to the member removed.
+  optional string reason = 4;
+}
+
+// The removal now in force.
+message RemoveMemberResponse {
+  Ban ban = 1;
+}
+
+// A kick or a ban in force.
+message Ban {
+  string user_id = 1;
+  // Their username, when the account still has one.
+  optional string username = 2;
+  RemovalKind kind = 3;
+  // When it ends; absent for a ban.
+  optional google.protobuf.Timestamp until = 4;
+  optional string reason = 5;
+  // Who removed them; absent when it was the server's owner, from the console or the dashboard.
+  optional string removed_by = 6;
+  google.protobuf.Timestamp removed_at = 7;
+}
+
+// Lifts one member's kick or ban.
+message UnbanMemberRequest {
+  string user_id = 1;
+}
+
+// changed is false when there was nothing to lift.
+message UnbanMemberResponse {
+  bool changed = 1;
+}
+
+// Asks for the ban list.
+message ListBansRequest {}
+
+// Every kick and ban in force, newest first.
+message ListBansResponse {
+  repeated Ban bans = 1;
+}
+
+// An invite, as the server describes it. The code itself is not here: only its creator ever saw it.
+message Invite {
+  string invite_id = 1;
+  // Who made it; absent when it was the server's owner, from the console or the dashboard.
+  optional string created_by = 2;
+  google.protobuf.Timestamp created_at = 3;
+  // Absent: it does not expire.
+  optional google.protobuf.Timestamp expires_at = 4;
+  // Absent: any number of people may join with it.
+  optional int32 max_uses = 5;
+  // How many have joined with it so far.
+  int32 uses = 6;
+}
+
+// Makes an invite.
+message CreateInviteRequest {
+  // At least 1. Absent: no limit.
+  optional int32 max_uses = 1;
+  // In the future. Absent: it never expires.
+  optional google.protobuf.Timestamp expires_at = 2;
+}
+
+// The code — shown to the caller now and never again — and the invite it opens.
+message CreateInviteResponse {
+  string code = 1;
+  Invite invite = 2;
+}
+
+// Asks for the invites that can still be used.
+message ListInvitesRequest {}
+
+// Newest first.
+message ListInvitesResponse {
+  repeated Invite invites = 1;
+}
+
+// Withdraws one invite.
+message RevokeInviteRequest {
+  string invite_id = 1;
+}
+
+// changed is false when it was already revoked, used up or expired.
+message RevokeInviteResponse {
+  bool changed = 1;
 }

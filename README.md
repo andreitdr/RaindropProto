@@ -12,7 +12,7 @@ protocol LiveKit's client SDK speaks.
 |---|---|---|
 | `server.proto` | `ServerService` | The handshake: protocol version, TLS fingerprint, identity key, capabilities |
 | `users.proto` | `UserService` | Registration, login, sessions, profile, leaving |
-| `members.proto` | `MemberService` | The roster and presence |
+| `members.proto` | `MemberService` | The roster and presence, kicking and banning members, and invites |
 | `roles.proto` | `RoleService` | Roles and permissions |
 | `channels.proto` | `ChannelService` | Channel lifecycle |
 | `text.proto` | `TextChannelService` | Messages, history, deletion, reports |
