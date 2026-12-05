@@ -2,6 +2,15 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
+## Branches: `internal` first
+
+`internal` is the base branch: all changes go there, and new branches start from it and merge back
+into it. Never commit or merge work straight into `main`, which only receives `internal` when
+releasing. The server's CI builds its `internal` against this repository's `internal`, and its
+`main` against `main`, so a change spanning both lands on `internal` in each. This repository is not
+tagged, but `release.sh` requires it to be on the same branch as the others, clean and in sync with
+origin.
+
 ## Documentation wiki
 
 [`docs/`](docs/README.md) is a per-topic documentation wiki for this project, meant to stay current.
