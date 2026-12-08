@@ -46,7 +46,7 @@ generically renders a value it does not know:
 - channel types (`text`, `voice`)
 - voice leave reasons and transport names
 - capability names
-- payload types (`text`, `files`)
+- payload types (`text`, `files` for messages; `edit`, `reaction` for message updates)
 - plugin event types
 
 **Closed sets are enums** that only a protocol change can extend: `Presence`, `UserState`, `RoleKind`,

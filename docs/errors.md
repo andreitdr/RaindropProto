@@ -93,7 +93,10 @@ event stream ends for a member who was just kicked or banned, see above.
 **Channels and messages**
 `invalid_channel_type`, `channel_type_unsupported`, `invalid_channel_name`, `channel_name_taken`,
 `channel_not_found`, `wrong_channel_type`, `invalid_message`, `message_too_long`, `message_not_found`,
-`invalid_cursor`, `encryption_required`, `not_encrypted`, `invalid_reason`, `invalid_attestation`
+`invalid_cursor`, `encryption_required`, `not_encrypted`, `invalid_reason`, `invalid_attestation`,
+`too_many_updates` (`FAILED_PRECONDITION`; the sender, or everyone but the author, has used up the updates a
+message takes), `update_not_found` (`NOT_FOUND`; an update that is not there, or a report of something that
+is not an edit of that message by its author)
 
 **Notifications** (`NotificationService`)
 `notifications_disabled` (the server's owner has notifications off; `UNAVAILABLE`, returned for every call),
