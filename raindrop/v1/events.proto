@@ -116,6 +116,9 @@ message ServerEvent {
     // An update was taken back.
     MessageUpdateRemovedEvent message_update_removed = 30;
 
+    // Somebody is writing a message, to everyone else who can see the channel. True for a few seconds.
+    TypingEvent typing = 31;
+
     // An event a server plugin publishes. Built-in events never use it.
     PluginEvent plugin = 100;
   }
@@ -135,6 +138,12 @@ message MessageUpdateRemovedEvent {
   string channel_id = 1;
   string message_id = 2;
   string update_id = 3;
+}
+
+// Somebody is writing in a channel.
+message TypingEvent {
+  string channel_id = 1;
+  string user_id = 2;
 }
 
 // A channel and everything in it were deleted.

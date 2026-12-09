@@ -34,6 +34,18 @@ message MessagePayload {
   // the one an update changes. An update whose target is not the message the server attached it to is
   // ignored, so the server cannot move one to another message.
   optional string target_message_id = 7;
+  // The members the body mentions, in order and not overlapping. Inside the encryption, so the server
+  // never learns who is mentioned.
+  repeated Mention mentions = 8;
+}
+
+// A member mentioned in a message's body, where the sender wrote "@" and their username. Clients show
+// the name user_id goes by now instead, so a mention cannot claim to be of somebody it is not.
+message Mention {
+  string user_id = 1;
+  // Where in the body it is, the "@" included, in UTF-16 code units.
+  uint32 start = 2;
+  uint32 length = 3;
 }
 
 // One encrypted file as a files message describes it: everything a recipient needs to fetch and open

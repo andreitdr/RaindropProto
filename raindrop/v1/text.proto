@@ -38,6 +38,11 @@ service TextChannelService {
   // one of its sender's keys.
   rpc ListMessageUpdates(ListMessageUpdatesRequest) returns (ListMessageUpdatesResponse);
 
+  // Say that the caller is writing a message, to everyone else who can see the channel. Needs
+  // send_messages, and the capability "typing.v1". Nothing is stored; repeat it every few seconds while it
+  // stays true. Calls closer together than the server cares for are ignored, not refused.
+  rpc NotifyTyping(NotifyTypingRequest) returns (NotifyTypingResponse);
+
   // Report an encrypted message, revealing its text together with the author device's attestation.
   rpc ReportMessage(ReportMessageRequest) returns (ReportMessageResponse);
 
@@ -246,6 +251,14 @@ message ListMessageUpdatesResponse {
   // For the page before this one; absent at the first update in the channel.
   optional string next_cursor = 2;
 }
+
+// Says the caller is writing in a channel.
+message NotifyTypingRequest {
+  string channel_id = 1;
+}
+
+// Said, or ignored.
+message NotifyTypingResponse {}
 
 // The stored report.
 message ReportMessageResponse {
