@@ -101,7 +101,9 @@ has 50 pinned messages), `topic_too_long` (`INVALID_ARGUMENT`; over 1024 charact
 `invalid_category_name` (`INVALID_ARGUMENT`; empty, over 64 characters, or with control characters),
 `category_not_found` (`NOT_FOUND`), `too_many_categories` (`FAILED_PRECONDITION`; 50 already),
 `invalid_arrangement` (`INVALID_ARGUMENT`; more than 500 channels or categories in one call, a channel or
-category named twice, or a position outside 0 to 100000)
+category named twice, or a position outside 0 to 100000), `direct_messages_disabled`
+(`FAILED_PRECONDITION`; the server's owner turned direct messages off), `invalid_direct`
+(`INVALID_ARGUMENT`; a direct channel or a block with oneself, or a direct channel in an arrangement)
 
 **Notifications** (`NotificationService`)
 `notifications_disabled` (the server's owner has notifications off; `UNAVAILABLE`, returned for every call),

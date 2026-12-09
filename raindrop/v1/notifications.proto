@@ -177,6 +177,8 @@ message PushMessage {
   string author_id = 4;
   string author_name = 5;
   google.protobuf.Timestamp sent_at = 6;
+  // A direct message: channel_name is reserved and means nothing; say it is to the device's user.
+  bool direct = 7;
 }
 
 // A channel was read on another device.

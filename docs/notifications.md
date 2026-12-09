@@ -67,7 +67,7 @@ gateway ── APNs / FCM ──────────────────
 - **What it carries.** A `PushPayload` in the proto3 JSON mapping, encrypted with AES-256-GCM under
   the device's `payload_key` as `nonce ‖ ciphertext ‖ tag`.
   - It holds who wrote where (`PushMessage`), never the message text, which the server cannot read
-    anyway.
+    anyway. For a direct message `direct` is true and the channel name means nothing.
   - The gateway, Apple and Google see only ciphertext and a `collapse_id` that is an HMAC of the
     channel.
 - **Clearing.** When the account reads a channel up to its newest message, the server sends a

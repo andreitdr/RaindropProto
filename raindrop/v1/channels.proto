@@ -41,12 +41,29 @@ service ChannelService {
 
   // Remove a category: needs rename_channels. Its channels stay, outside any category.
   rpc DeleteCategory(DeleteCategoryRequest) returns (DeleteCategoryResponse);
+
+  // The direct channel between the caller and another member, made the first time it is asked for: one
+  // per pair. Needs send_messages, and the capability channels.direct.v1, which a server whose owner turned
+  // direct messages off does not offer (direct_messages_disabled). Only its two members can see it, read it
+  // or join its encryption group; holding administrator or owning the server does not let anybody else in.
+  rpc OpenDirect(OpenDirectRequest) returns (OpenDirectResponse);
+
+  // Stop a member writing to the caller in direct messages, and the caller to them. Their direct channel
+  // stays, readable; neither can post in it while either has blocked the other. Says nothing to them.
+  rpc BlockMember(BlockMemberRequest) returns (BlockMemberResponse);
+
+  // Lift a block. Lifting one that is not there is not an error.
+  rpc UnblockMember(UnblockMemberRequest) returns (UnblockMemberResponse);
+
+  // Whom the caller has blocked.
+  rpc ListBlocked(ListBlockedRequest) returns (ListBlockedResponse);
 }
 
 // A channel as the caller sees it.
 message Channel {
   string channel_id = 1;
-  // "text" or "voice". An open set: a server may host types a client does not know, which it hides.
+  // "text", "voice" or "direct" (a text channel between two members; see participant_ids). An open set: a
+  // server may host types a client does not know, which it hides.
   string type = 2;
   string name = 3;
   string created_by = 4;
@@ -60,6 +77,8 @@ message Channel {
   optional string category_id = 8;
   // What it is about, as its managers wrote it; absent for none. Like the name, the server can read it.
   optional string topic = 9;
+  // For a direct channel, its two members. Its name is reserved and means nothing: show the other one's.
+  repeated string participant_ids = 10;
 }
 
 // A heading channels are grouped under. Every member sees every category, whatever channels they see.
@@ -197,4 +216,42 @@ message DeleteCategoryRequest {
 // Whether there was one to remove.
 message DeleteCategoryResponse {
   bool changed = 1;
+}
+
+// Asks for the direct channel with a member.
+message OpenDirectRequest {
+  string user_id = 1;
+}
+
+// The direct channel, new or not.
+message OpenDirectResponse {
+  Channel channel = 1;
+}
+
+// Blocks a member.
+message BlockMemberRequest {
+  string user_id = 1;
+}
+
+// Whether they were not blocked already.
+message BlockMemberResponse {
+  bool changed = 1;
+}
+
+// Lifts a block.
+message UnblockMemberRequest {
+  string user_id = 1;
+}
+
+// Whether there was one.
+message UnblockMemberResponse {
+  bool changed = 1;
+}
+
+// Asks whom the caller has blocked.
+message ListBlockedRequest {}
+
+// Their ids.
+message ListBlockedResponse {
+  repeated string user_ids = 1;
 }

@@ -43,7 +43,7 @@ generically renders a value it does not know:
   than those two fields sends neither: derive a title from the name and file it under "other". A role
   carries only the names its server's build knows; one saved by a newer build keeps the rest on the
   server, unsent and ungranted, until that build runs again
-- channel types (`text`, `voice`)
+- channel types (`text`, `voice`, `direct`)
 - voice leave reasons and transport names
 - capability names
 - payload types (`text`, `files` for messages; `edit`, `reaction` for message updates)
