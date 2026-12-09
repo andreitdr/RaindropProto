@@ -46,6 +46,16 @@ service TextChannelService {
   // Report an encrypted message, revealing its text together with the author device's attestation.
   rpc ReportMessage(ReportMessageRequest) returns (ReportMessageResponse);
 
+  // Pin a message to its channel: needs manage_messages there. At most 50 in a channel; pinning one that
+  // is already pinned changes nothing. Capability messages.pins.v1, as for the two calls below.
+  rpc PinMessage(PinMessageRequest) returns (PinMessageResponse);
+
+  // Unpin it: needs manage_messages. Unpinning one that is not pinned is not an error.
+  rpc UnpinMessage(UnpinMessageRequest) returns (UnpinMessageResponse);
+
+  // A channel's pinned messages, most recently pinned first, each with the message itself.
+  rpc ListPins(ListPinsRequest) returns (ListPinsResponse);
+
   // A channel's reports: needs manage_messages.
   rpc ListReports(ListReportsRequest) returns (ListReportsResponse);
 }
@@ -273,4 +283,48 @@ message ListReportsRequest {
 // The channel's reports.
 message ListReportsResponse {
   repeated MessageReport reports = 1;
+}
+
+// A message pinned to its channel. Deleting the message unpins it.
+message MessagePin {
+  string message_id = 1;
+  string channel_id = 2;
+  string pinned_by = 3;
+  google.protobuf.Timestamp pinned_at = 4;
+}
+
+// A pin and its message, as history gives it (with its files and updates).
+message PinnedMessage {
+  MessagePin pin = 1;
+  ChannelMessage message = 2;
+}
+
+// Pins a message.
+message PinMessageRequest {
+  string message_id = 1;
+}
+
+// The pin.
+message PinMessageResponse {
+  MessagePin pin = 1;
+}
+
+// Unpins a message.
+message UnpinMessageRequest {
+  string message_id = 1;
+}
+
+// Whether it was pinned.
+message UnpinMessageResponse {
+  bool changed = 1;
+}
+
+// Asks for a channel's pins.
+message ListPinsRequest {
+  string channel_id = 1;
+}
+
+// The channel's pins.
+message ListPinsResponse {
+  repeated PinnedMessage pins = 1;
 }

@@ -96,7 +96,12 @@ event stream ends for a member who was just kicked or banned, see above.
 `invalid_cursor`, `encryption_required`, `not_encrypted`, `invalid_reason`, `invalid_attestation`,
 `too_many_updates` (`FAILED_PRECONDITION`; the sender, or everyone but the author, has used up the updates a
 message takes), `update_not_found` (`NOT_FOUND`; an update that is not there, or a report of something that
-is not an edit of that message by its author)
+is not an edit of that message by its author), `too_many_pins` (`FAILED_PRECONDITION`; the channel already
+has 50 pinned messages), `topic_too_long` (`INVALID_ARGUMENT`; over 1024 characters),
+`invalid_category_name` (`INVALID_ARGUMENT`; empty, over 64 characters, or with control characters),
+`category_not_found` (`NOT_FOUND`), `too_many_categories` (`FAILED_PRECONDITION`; 50 already),
+`invalid_arrangement` (`INVALID_ARGUMENT`; more than 500 channels or categories in one call, a channel or
+category named twice, or a position outside 0 to 100000)
 
 **Notifications** (`NotificationService`)
 `notifications_disabled` (the server's owner has notifications off; `UNAVAILABLE`, returned for every call),

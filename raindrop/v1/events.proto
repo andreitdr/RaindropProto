@@ -119,6 +119,14 @@ message ServerEvent {
     // Somebody is writing a message, to everyone else who can see the channel. True for a few seconds.
     TypingEvent typing = 31;
 
+    // A channel's topic changed, with the recipient's own permissions.
+    Channel channel_updated = 32;
+    // Channels or categories were moved, added, renamed or removed: the whole arrangement, as the recipient
+    // sees it.
+    ChannelLayout channel_layout = 33;
+    // A channel's pins changed: all of them, most recently pinned first.
+    PinsEvent pins_updated = 34;
+
     // An event a server plugin publishes. Built-in events never use it.
     PluginEvent plugin = 100;
   }
@@ -144,6 +152,11 @@ message MessageUpdateRemovedEvent {
 message TypingEvent {
   string channel_id = 1;
   string user_id = 2;
+}
+
+message PinsEvent {
+  string channel_id = 1;
+  repeated MessagePin pins = 2;
 }
 
 // A channel and everything in it were deleted.
