@@ -6,11 +6,13 @@ import "google/protobuf/timestamp.proto";
 
 option csharp_namespace = "RaindropServer.Grpc.Protocol";
 
-// End-to-end encryption's identity layer: devices, session binding, key backup and device linking.
+// End-to-end encryption's identity layer: devices, session binding, the identity vault, the
+// authenticator and pairing.
 // The server holds public keys and opaque blobs only; every bytes field here is produced and checked
 // by the clients' Rust core (see RaindropCrypto/docs/wire-contracts.md).
 service DeviceService {
-  // Register a device from its certificate. The first one sets the user's identity key.
+  // Confirm this session's own device from its certificate, which catches one that was revoked. A new
+  // device is added by signing in (UserService.CompleteAuth).
   rpc RegisterDevice(RegisterDeviceRequest) returns (RegisterDeviceResponse);
 
   // Identity keys and active devices of up to 500 users.
@@ -19,32 +21,11 @@ service DeviceService {
   // Revoke one of your devices: needs a bound session, unless it is this one.
   rpc RevokeDevice(RevokeDeviceRequest) returns (RevokeDeviceResponse);
 
-  // With the password: forget the identity key and backup, and revoke every device.
-  rpc ResetIdentity(ResetIdentityRequest) returns (ResetIdentityResponse);
-
   // A one-time nonce for a device key to sign.
   rpc CreateSessionChallenge(CreateSessionChallengeRequest) returns (CreateSessionChallengeResponse);
 
   // Bind this session to a device with that signature.
   rpc BindSession(BindSessionRequest) returns (BindSessionResponse);
-
-  // The sealed key backup.
-  rpc GetKeyBackup(GetKeyBackupRequest) returns (GetKeyBackupResponse);
-
-  // Replace the backup: needs a bound session.
-  rpc PutKeyBackup(PutKeyBackupRequest) returns (PutKeyBackupResponse);
-
-  // A new device posts its link offer and gets the id its link code shows.
-  rpc StartDeviceLink(StartDeviceLinkRequest) returns (StartDeviceLinkResponse);
-
-  // An existing device fetches the offer, to check it against the link code.
-  rpc GetDeviceLinkOffer(GetDeviceLinkOfferRequest) returns (GetDeviceLinkOfferResponse);
-
-  // An existing device posts its encrypted approval: needs a bound session.
-  rpc ApproveDeviceLink(ApproveDeviceLinkRequest) returns (ApproveDeviceLinkResponse);
-
-  // The new device collects the approval once it is there.
-  rpc TakeDeviceLinkApproval(TakeDeviceLinkApprovalRequest) returns (TakeDeviceLinkApprovalResponse);
 
   // Replace the caller's identity vault and sealed root: needs a bound session.
   rpc PutIdentityVault(PutIdentityVaultRequest) returns (PutIdentityVaultResponse);
@@ -103,13 +84,13 @@ message UserDevices {
   repeated Device devices = 3;
 }
 
-// Registers a device.
+// Confirms a device.
 message RegisterDeviceRequest {
   // The device certificate, signed by the user's identity key.
   bytes certificate = 1;
 }
 
-// The registered device.
+// The device as registered.
 message RegisterDeviceResponse {
   Device device = 1;
 }
@@ -135,16 +116,6 @@ message RevokeDeviceResponse {
   string message = 1;
 }
 
-// Resets the user's identity.
-message ResetIdentityRequest {
-  string password = 1;
-}
-
-// A human-readable confirmation.
-message ResetIdentityResponse {
-  string message = 1;
-}
-
 // Asks for a binding challenge.
 message CreateSessionChallengeRequest {}
 
@@ -165,71 +136,6 @@ message BindSessionRequest {
 // A human-readable confirmation.
 message BindSessionResponse {
   string message = 1;
-}
-
-// Asks for the key backup.
-message GetKeyBackupRequest {}
-
-// The backup, if there is one.
-message GetKeyBackupResponse {
-  optional bytes blob = 1;
-  optional google.protobuf.Timestamp updated_at = 2;
-}
-
-// Replaces the key backup.
-message PutKeyBackupRequest {
-  // The sealed backup, at most 64 KiB.
-  bytes blob = 1;
-}
-
-// The backup as stored.
-message PutKeyBackupResponse {
-  optional bytes blob = 1;
-  optional google.protobuf.Timestamp updated_at = 2;
-}
-
-// Starts a device link.
-message StartDeviceLinkRequest {
-  // The new device's offer: opaque, at most 4 KiB.
-  bytes offer = 1;
-}
-
-// The link to show in the link code.
-message StartDeviceLinkResponse {
-  string link_id = 1;
-  google.protobuf.Timestamp expires_at = 2;
-}
-
-// Fetches a link's offer.
-message GetDeviceLinkOfferRequest {
-  string link_id = 1;
-}
-
-// The offer, for checking against the link code's commitment.
-message GetDeviceLinkOfferResponse {
-  bytes offer = 1;
-}
-
-// Approves a link.
-message ApproveDeviceLinkRequest {
-  string link_id = 1;
-  // Encrypted to the new device; at most 8 KiB.
-  bytes approval = 2;
-}
-
-// A human-readable confirmation.
-message ApproveDeviceLinkResponse {
-  string message = 1;
-}
-
-// Collects a link's approval.
-message TakeDeviceLinkApprovalRequest {
-  string link_id = 1;
-}
-
-// The approval, once an existing device has given it.
-message TakeDeviceLinkApprovalResponse {
-  optional bytes approval = 1;
 }
 
 // Replaces the identity vault.

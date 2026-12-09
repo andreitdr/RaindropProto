@@ -11,13 +11,13 @@ protocol LiveKit's client SDK speaks.
 | File | Service | What it covers |
 |---|---|---|
 | `server.proto` | `ServerService` | The handshake: protocol version, TLS fingerprint, identity key, capabilities |
-| `users.proto` | `UserService` | Registration, login, sessions, profile, leaving |
+| `users.proto` | `UserService` | Signing in with a device key, sessions, profile, leaving |
 | `members.proto` | `MemberService` | The roster and presence, kicking and banning members, and invites |
 | `roles.proto` | `RoleService` | Roles and permissions |
 | `channels.proto` | `ChannelService` | Channel lifecycle |
 | `text.proto` | `TextChannelService` | Messages, history, deletion, reports |
 | `voice.proto` | `VoiceService` | Voice call control (the media is WebRTC) |
-| `devices.proto` | `DeviceService` | E2EE identity: devices, session binding, key backup, device linking |
+| `devices.proto` | `DeviceService` | E2EE identity: devices, session binding, the identity vault, the authenticator, pairing |
 | `delivery.proto` | `DeliveryService` | The MLS delivery service: groups, commits, key packages, Welcomes |
 | `attachments.proto` | `AttachmentService` | Encrypted file upload (client stream) and download (server stream) |
 | `events.proto` | `EventService` | The bidirectional push stream |

@@ -20,7 +20,7 @@
   clients pass back untouched and never parse.
 - Nothing sensitive goes in metadata except the session token (`authorization: Bearer <token>`). The
   one other header is `raindrop-presence: hidden` on the event stream (see [streams](streams.md)).
-  Usernames, ids and passwords travel in request bodies, inside TLS.
+  Usernames, ids and sign-in signatures travel in request bodies, inside TLS.
 
 ## Types
 
@@ -29,7 +29,7 @@
 | UUID | `string`, canonical lower case | Certificates and attestations sign ids as text, so the exact text matters |
 | Instant | `google.protobuf.Timestamp` | |
 | Duration | `google.protobuf.Duration`, or `int64 …_ms` inside signed or client-only payloads | |
-| Opaque crypto blob (MLS message, certificate, signature, backup, ciphertext hash) | `bytes` | Produced and checked by RaindropCrypto; the server never parses most of them |
+| Opaque crypto blob (MLS message, certificate, signature, vault, ciphertext hash) | `bytes` | Produced and checked by RaindropCrypto; the server never parses most of them |
 | Size, count, epoch | `int64` (sizes, epochs), `int32` (small counts, positions) | |
 
 ## Open and closed sets

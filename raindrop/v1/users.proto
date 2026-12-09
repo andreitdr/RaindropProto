@@ -6,8 +6,9 @@ import "google/protobuf/timestamp.proto";
 
 option csharp_namespace = "RaindropServer.Grpc.Protocol";
 
-// Accounts and sessions. A client holds its own UUID per server; the first login with it is
-// registration. Every call but the first eight needs a session: send its token as
+// Accounts and sessions. There are no passwords: a client holds its own UUID per server and signs in
+// with a device key that account's identity has certified. The first sign-in with a UUID is
+// registration. Every call but the first five needs a session: send its token as
 // `authorization: Bearer <token>` metadata.
 service UserService {
   // What this UUID means here, so a client knows which flow to show. Anonymous.
@@ -16,16 +17,7 @@ service UserService {
   // Whether a username can be claimed right now, for the registration screen. Anonymous.
   rpc CheckUsername(CheckUsernameRequest) returns (CheckUsernameResponse);
 
-  // First login: claim a username and set a password for this UUID, and get a session. Anonymous.
-  rpc Register(RegisterRequest) returns (RegisterResponse);
-
-  // UUID (or username) and password to a session. Anonymous.
-  rpc Login(LoginRequest) returns (LoginResponse);
-
-  // Restore an account that left with its data preserved. Anonymous.
-  rpc Rejoin(RejoinRequest) returns (RejoinResponse);
-
-  // A one-time nonce for a device key to sign, to sign in without a password. Anonymous.
+  // A one-time nonce for a device key to sign, to sign in. Anonymous.
   rpc BeginAuth(BeginAuthRequest) returns (BeginAuthResponse);
 
   // That signature to a session bound to the device. Registers the account when the UUID has none
@@ -50,9 +42,6 @@ service UserService {
   // What another member is allowed to see about a UUID, e.g. to name a message's author.
   rpc LookupUser(LookupUserRequest) returns (LookupUserResponse);
 
-  // Change the password. Ends every session, this one included, and returns a new one.
-  rpc ChangePassword(ChangePasswordRequest) returns (ChangePasswordResponse);
-
   // Claim a different username.
   rpc ChangeUsername(ChangeUsernameRequest) returns (ChangeUsernameResponse);
 
@@ -66,7 +55,7 @@ enum UserState {
   // Never registered here.
   USER_STATE_UNREGISTERED = 1;
   USER_STATE_ACTIVE = 2;
-  // Left, keeping username and password until the retention window closes.
+  // Left, keeping the username until the retention window closes.
   USER_STATE_LEFT_PRESERVED = 3;
   // Left and erased; the UUID may register again from scratch.
   USER_STATE_ERASED = 4;
@@ -106,7 +95,7 @@ message GetUserStatusRequest {
   string user_id = 1;
 }
 
-// unregistered or erased: register; active: ask for the password; left_preserved: offer to rejoin.
+// unregistered or erased: ask for a username; active: sign in; left_preserved: signing in rejoins.
 message GetUserStatusResponse {
   string user_id = 1;
   UserState state = 2;
@@ -125,44 +114,6 @@ message CheckUsernameResponse {
   string username = 1;
   bool available = 2;
   optional string reason = 3;
-}
-
-// Claims a username and password for the client's own UUID.
-message RegisterRequest {
-  string user_id = 1;
-  string username = 2;
-  string password = 3;
-  // An invite code. Needed when the server's registration is "invite" (GetServerInfo); ignored otherwise.
-  optional string invite_code = 4;
-}
-
-// The new account's first session.
-message RegisterResponse {
-  Session session = 1;
-}
-
-// Logs in by UUID, or by username for a client that lost its UUID.
-message LoginRequest {
-  optional string user_id = 1;
-  optional string username = 2;
-  string password = 3;
-}
-
-// The new session.
-message LoginResponse {
-  Session session = 1;
-}
-
-// Restores a preserved account, by UUID or by its still-reserved username.
-message RejoinRequest {
-  optional string user_id = 1;
-  optional string username = 2;
-  string password = 3;
-}
-
-// The restored account's session.
-message RejoinResponse {
-  Session session = 1;
 }
 
 // Asks for a sign-in challenge.
@@ -196,8 +147,7 @@ message CompleteAuthRequest {
   optional string authenticator_code = 7;
   // A claim code the server's owner issued from the console ("RDC1-<user id>-<secret>", single use,
   // a day): a device whose identity is new to the account takes it over. The account's old identity,
-  // devices, vault and authenticator are reset first, as ResetIdentity resets them, and every member
-  // is sent identity_reset. For a person who lost every device, the recovery words and any backup.
+  // devices, vault and authenticator are reset first, and every member is sent identity_reset. For a person who lost every device, the recovery words and any backup.
   optional string claim_code = 8;
   // An invite code. Needed when the UUID has no account yet (or an erased one) and the server's
   // registration is "invite" (GetServerInfo); ignored otherwise.
@@ -254,17 +204,6 @@ message LookupUserResponse {
   PublicUserProfile user = 1;
 }
 
-// Replaces the password, confirming the current one.
-message ChangePasswordRequest {
-  string current_password = 1;
-  string new_password = 2;
-}
-
-// The session that replaces every one the change ended.
-message ChangePasswordResponse {
-  Session session = 1;
-}
-
 // Claims a different username.
 message ChangeUsernameRequest {
   string username = 1;
@@ -275,11 +214,11 @@ message ChangeUsernameResponse {
   UserProfile user = 1;
 }
 
-// Leaves the server.
+// Leaves the server. Needs a bound session.
 message LeaveServerRequest {
-  // Confirms an irreversible request.
-  string password = 1;
-  // True keeps the username and password for a possible return; false erases them now. Messages
+  reserved 1;
+  reserved "password";
+  // True keeps the username for a possible return; false erases it now. Messages
   // stay either way: they belong to the UUID, not the account.
   bool preserve_data = 2;
 }

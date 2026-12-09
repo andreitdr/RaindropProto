@@ -23,7 +23,7 @@ The server's domain layer throws `ApiException` with a kind; the gRPC layer maps
 |---|---|---|
 | bad request | `INVALID_ARGUMENT` | `invalid_username`, `invalid_mls_message`, `message_too_long` |
 | unauthorized | `UNAUTHENTICATED` | `missing_token`, `invalid_session`, `invalid_credentials` |
-| forbidden | `PERMISSION_DENIED` | `missing_permission`, `device_required`, `account_left`, `banned`, `invite_required` |
+| forbidden | `PERMISSION_DENIED` | `missing_permission`, `device_required`, `banned`, `invite_required` |
 | not found | `NOT_FOUND` | `channel_not_found`, `attachment_not_found` |
 | conflict | `FAILED_PRECONDITION` | `username_taken`, `epoch_conflict`, `stale_epoch`, `report_mismatch`, `upload_offset_mismatch`, `camera_limit_reached`, `screen_share_limit_reached` |
 | too large | `RESOURCE_EXHAUSTED` | `chunk_too_large` |
@@ -39,7 +39,7 @@ the reason is the contract.
 
 | Reason | Status | Client should |
 |---|---|---|
-| `session_ended` | `UNAUTHENTICATED` | stop and ask for the password again |
+| `session_ended` | `UNAUTHENTICATED` | sign in again with the device key |
 | `invalid_session`, `missing_token` | `UNAUTHENTICATED` | the same, when the stream was refused at the start |
 | `too_slow` | `RESOURCE_EXHAUSTED` | reconnect (it fell more than the outbox behind) |
 | `server_stopping` | `UNAVAILABLE` | reconnect with backoff |
@@ -56,13 +56,12 @@ These are every reason the server produces today, by area. The exact meaning of 
 the endpoint that produces it in `RaindropServer/docs/`.
 
 **Requests in general**
-`invalid_payload` (a malformed field, e.g. an id that is not a UUID), `missing_identifier`,
+`invalid_payload` (a malformed field, e.g. an id that is not a UUID),
 `invalid_frame` (a stream frame out of order), `internal_error`
 
 **Sessions and accounts**
 `missing_token`, `invalid_session`, `invalid_credentials`, `invalid_user_id`, `invalid_username`,
-`weak_password`, `username_taken`, `already_registered`, `already_active`, `account_preserved`,
-`account_left`, `no_preserved_account`, `invalid_challenge` (a sign-in nonce that is unknown, used, lapsed
+`username_taken`, `already_registered`, `invalid_challenge` (a sign-in nonce that is unknown, used, lapsed
 or issued for another UUID), `auth_unavailable` (the server has no identity key for devices to sign
 against), `auth_busy` (too many sign-in challenges outstanding), `rate_limited` (too many session-less calls from
 one address this minute, or, for a signed-in caller, too many calls of one kind from this account;
@@ -104,8 +103,8 @@ cannot see is `channel_not_found`, and a message not in the channel `message_not
 
 **End-to-end encryption**
 `device_required`, `invalid_certificate`, `identity_mismatch`, `device_exists`, `device_not_found`,
-`too_many_devices`, `too_many_users`, `no_challenge`, `invalid_signature`, `invalid_backup`,
-`invalid_link`, `link_not_found`, `invalid_vault`, `vault_not_found`, `invalid_authenticator`,
+`too_many_devices`, `too_many_users`, `no_challenge`, `invalid_signature`,
+`invalid_vault`, `vault_not_found`, `invalid_authenticator`,
 `invalid_pairing`, `pairing_not_found`, `pairing_busy`, `invalid_mls_message`, `wrong_group`, `group_not_found`, `group_exists`,
 `epoch_conflict`, `stale_epoch`, `not_allowed_in_group`, `too_many_key_packages`, `invalid_welcome`,
 `certificate_mismatch`, and for recovering a broken group (`DeliveryService.ResetGroup`, `CreateGroup`):
