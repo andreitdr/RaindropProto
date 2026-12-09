@@ -3,6 +3,7 @@ syntax = "proto3";
 package raindrop.v1;
 
 import "google/protobuf/duration.proto";
+import "google/protobuf/timestamp.proto";
 import "raindrop/v1/channels.proto";
 import "raindrop/v1/devices.proto";
 import "raindrop/v1/members.proto";
@@ -126,6 +127,8 @@ message ServerEvent {
     ChannelLayout channel_layout = 33;
     // A channel's pins changed: all of them, most recently pinned first.
     PinsEvent pins_updated = 34;
+    // A member set or removed their profile, to every member: fetch it again (GetProfiles).
+    MemberProfileEvent member_profile = 35;
 
     // An event a server plugin publishes. Built-in events never use it.
     PluginEvent plugin = 100;
@@ -255,4 +258,10 @@ message PluginEvent {
   string type = 1;
   // A protobuf message the plugin defines; clients without that plugin ignore it.
   bytes data = 2;
+}
+
+message MemberProfileEvent {
+  string user_id = 1;
+  // When it was set; absent when it was removed.
+  optional google.protobuf.Timestamp updated_at = 2;
 }

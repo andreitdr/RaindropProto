@@ -37,6 +37,18 @@ message MessagePayload {
   // The members the body mentions, in order and not overlapping. Inside the encryption, so the server
   // never learns who is mentioned.
   repeated Mention mentions = 8;
+  // The sender's profile key, 32 bytes, on a message (never an update): what opens their profile
+  // (MemberProfile on the server). Trusted only as the key of the member MLS proves sent it.
+  optional bytes profile_key = 9;
+}
+
+// What a member's profile holds, sealed under their profile key before the server stores it
+// (members.proto's SetProfile). Usernames stay the only names: there is no display name here.
+message ProfileContent {
+  // A square JPEG, 256 pixels on a side (clients may accept others). Absent: no picture.
+  optional bytes picture_jpeg = 1;
+  // A short line about them, at most 190 characters. Empty: none.
+  string about = 2;
 }
 
 // A member mentioned in a message's body, where the sender wrote "@" and their username. Clients show

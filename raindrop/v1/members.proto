@@ -33,6 +33,14 @@ service MemberService {
 
   // Withdraws an invite; nobody can join with it afterwards. Needs create_invites.
   rpc RevokeInvite(RevokeInviteRequest) returns (RevokeInviteResponse);
+
+  // Stores the caller's profile, sealed on their device so the server cannot read it, or removes it.
+  // Every member is told (member_profile). Capability members.profiles.v1.
+  rpc SetProfile(SetProfileRequest) returns (SetProfileResponse);
+
+  // Some members' sealed profiles. Only members' own keys open them, and a member's key reaches others
+  // inside the messages they send.
+  rpc GetProfiles(GetProfilesRequest) returns (GetProfilesResponse);
 }
 
 // How a member was removed. A closed set: an unknown value decodes to UNSPECIFIED.
@@ -58,6 +66,9 @@ message Member {
   string user_id = 1;
   string username = 2;
   Presence presence = 3;
+  // When they last set their profile; absent when they have none. A client fetches it (GetProfiles)
+  // when its own copy is older.
+  optional google.protobuf.Timestamp profile_updated_at = 4;
 }
 
 // Asks for the roster.
@@ -160,4 +171,34 @@ message RevokeInviteRequest {
 // changed is false when it was already revoked, used up or expired.
 message RevokeInviteResponse {
   bool changed = 1;
+}
+
+// Sets or removes the caller's profile.
+message SetProfileRequest {
+  // The profile, sealed under the caller's profile key (RaindropCrypto's "RDPF" blob): at most 64 KiB.
+  // Empty removes it.
+  bytes sealed_profile = 1;
+}
+
+// When it was stored; absent when it was removed.
+message SetProfileResponse {
+  optional google.protobuf.Timestamp updated_at = 1;
+}
+
+// Asks for some members' profiles.
+message GetProfilesRequest {
+  // At most 12, so the answer stays within one gRPC message.
+  repeated string user_ids = 1;
+}
+
+// The profiles asked for that exist. A member without one, or who is not a member, is not here.
+message GetProfilesResponse {
+  repeated MemberProfile profiles = 1;
+}
+
+// One member's sealed profile.
+message MemberProfile {
+  string user_id = 1;
+  bytes sealed_profile = 2;
+  google.protobuf.Timestamp updated_at = 3;
 }

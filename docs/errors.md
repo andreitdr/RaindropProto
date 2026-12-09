@@ -88,7 +88,9 @@ unknown, used up, expired or withdrawn, and the server does not say which), `can
 (`INVALID_ARGUMENT`; a kick without an end, an end in the past or beyond the server's maximum, a ban with an
 end, an unspecified kind, or a reason over 500 characters), `invalid_invite` (`INVALID_ARGUMENT`;
 `max_uses` below 1, or an expiry not in the future). `removed_from_server` (`PERMISSION_DENIED`) is how the
-event stream ends for a member who was just kicked or banned, see above.
+event stream ends for a member who was just kicked or banned, see above. `profile_too_large`
+(`INVALID_ARGUMENT`; a sealed profile over 64 KiB) and `too_many_profiles` (`INVALID_ARGUMENT`; more than 12
+members in one `GetProfiles`).
 
 **Channels and messages**
 `invalid_channel_type`, `channel_type_unsupported`, `invalid_channel_name`, `channel_name_taken`,

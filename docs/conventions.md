@@ -78,6 +78,22 @@ empty, the field is `optional` (scalars) or a wrapper message (lists):
   stays the contract and the status message stays the text for people; clients that do not know a key
   ignore it.
 
+## Member profiles
+
+A member's picture and "about" line (`ProfileContent` in `payload.proto`) are sealed on their device, so the
+server only stores bytes: `SetProfile` takes the sealed blob (at most 64 KiB, empty removes it) and
+`GetProfiles` returns it for up to 12 members at a time, for those who are active members and have one.
+Capability `members.profiles.v1`.
+
+- `Member.profile_updated_at` says when a member's profile last changed, and `member_profile` (`ServerEvent`
+  35) is sent to every member when one is set (with `updated_at`) or removed (without it). A client fetches the
+  profile again.
+- The key that opens a profile is not on the server. It travels as `MessagePayload.profile_key` (field 9, 32
+  bytes) inside a member's encrypted text and files messages, never an update. A client trusts it only as the
+  key of the member MLS proves sent the message; it is not part of the attestation.
+- A picture is a square JPEG, and an about line is at most 190 characters. Only clients enforce these.
+- Errors: `profile_too_large` and `too_many_profiles`, see [errors](errors.md).
+
 ## Evolving the schema
 
 - Add fields with new numbers. Never renumber, retype or reuse a number. Delete a field with
