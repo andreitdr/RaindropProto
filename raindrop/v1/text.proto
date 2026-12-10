@@ -25,8 +25,36 @@ service TextChannelService {
   // Delete a message: your own always, anyone else's with manage_messages. The row stays as a tombstone.
   rpc DeleteMessage(DeleteMessageRequest) returns (DeleteMessageResponse);
 
+  // Change a message without posting one: an edit by its author, or anyone's reaction. Which of the two,
+  // and what it says, is inside the encryption; the server sees only who updated which message. Needs
+  // send_messages and a bound session, and the capability "messages.updates.v1".
+  rpc SendMessageUpdate(SendMessageUpdateRequest) returns (SendMessageUpdateResponse);
+
+  // Take an update back: your own always, anyone else's with manage_messages. Nothing of it is kept.
+  rpc DeleteMessageUpdate(DeleteMessageUpdateRequest) returns (DeleteMessageUpdateResponse);
+
+  // One page of a channel's updates by when they were sent, newest page first, whichever messages they
+  // are to. A device that was away reads them in order with the messages it missed, since each uses up
+  // one of its sender's keys.
+  rpc ListMessageUpdates(ListMessageUpdatesRequest) returns (ListMessageUpdatesResponse);
+
+  // Say that the caller is writing a message, to everyone else who can see the channel. Needs
+  // send_messages, and the capability "typing.v1". Nothing is stored; repeat it every few seconds while it
+  // stays true. Calls closer together than the server cares for are ignored, not refused.
+  rpc NotifyTyping(NotifyTypingRequest) returns (NotifyTypingResponse);
+
   // Report an encrypted message, revealing its text together with the author device's attestation.
   rpc ReportMessage(ReportMessageRequest) returns (ReportMessageResponse);
+
+  // Pin a message to its channel: needs manage_messages there. At most 50 in a channel; pinning one that
+  // is already pinned changes nothing. Capability messages.pins.v1, as for the two calls below.
+  rpc PinMessage(PinMessageRequest) returns (PinMessageResponse);
+
+  // Unpin it: needs manage_messages. Unpinning one that is not pinned is not an error.
+  rpc UnpinMessage(UnpinMessageRequest) returns (UnpinMessageResponse);
+
+  // A channel's pinned messages, most recently pinned first, each with the message itself.
+  rpc ListPins(ListPinsRequest) returns (ListPinsResponse);
 
   // A channel's reports: needs manage_messages.
   rpc ListReports(ListReportsRequest) returns (ListReportsResponse);
@@ -54,6 +82,31 @@ message ChannelMessage {
   optional string sender_device_id = 11;
   // The encrypted files it carries, by id; their names, types and keys are inside the ciphertext.
   repeated MessageAttachment attachments = 12;
+  // The updates to it, oldest first: in history, and empty in events. None once deleted.
+  repeated MessageUpdate updates = 13;
+  // When it disappears, in a channel whose messages do (Channel.disappear_after_seconds); absent when it
+  // stays. The server removes it, its updates, files and pin soon after; clients erase their copy then.
+  optional google.protobuf.Timestamp expires_at = 14;
+}
+
+// An update to a message: an edit or a reaction, which only the channel's members can tell apart. It is
+// not a message: it takes no place in the timeline, pushes nothing and makes nothing unread.
+message MessageUpdate {
+  string update_id = 1;
+  // The message it updates.
+  string message_id = 2;
+  string channel_id = 3;
+  // Who sent it. Only the encryption proves it, and only the message's own author can edit it: clients
+  // check both.
+  string author_id = 4;
+  // When the server accepted it; updates to a message apply in this order.
+  google.protobuf.Timestamp sent_at = 5;
+  // The MLS application message for the channel's group: a MessagePayload.
+  bytes ciphertext = 6;
+  int64 epoch = 7;
+  string sender_device_id = 8;
+  // Its message's expires_at: it disappears with it.
+  optional google.protobuf.Timestamp expires_at = 9;
 }
 
 // An encrypted file a message carries, as far as the server can describe it.
@@ -123,7 +176,8 @@ message GetHistoryRequest {
   string channel_id = 1;
   // next_cursor from the previous page, passed back untouched; absent for the newest messages.
   optional string before = 2;
-  // Absent: the server's default page size. More than its maximum is trimmed.
+  // Absent: the server's default page size. More than its maximum is trimmed, and so is a page too big
+  // for one response: follow the cursors rather than counting messages.
   optional int32 limit = 3;
   // The page centred on this message (about half the limit on each side). Refused with
   // message_not_found when it is not in the channel. Not with before or after. Needs the capability
@@ -170,7 +224,56 @@ message ReportMessageRequest {
   optional string reason = 7;
   // Present for a message that carries files: the attestation is then a v2 one.
   optional AttestedFiles attested_files = 8;
+  // When the text reported is an edit's: the update that made it. Every signed field is then the
+  // edit's, and the signature its device's.
+  optional string update_id = 9;
 }
+
+// Updates a message.
+message SendMessageUpdateRequest {
+  string message_id = 1;
+  // The MLS application message the sender's device encrypted in the group's current epoch.
+  bytes update = 2;
+}
+
+// The stored update, with its real id and time.
+message SendMessageUpdateResponse {
+  MessageUpdate update = 1;
+}
+
+// Takes an update back.
+message DeleteMessageUpdateRequest {
+  string update_id = 1;
+}
+
+// changed is false when it was already gone.
+message DeleteMessageUpdateResponse {
+  bool changed = 1;
+}
+
+// Reads one page of a channel's updates.
+message ListMessageUpdatesRequest {
+  string channel_id = 1;
+  // next_cursor from the previous page, passed back untouched; absent for the newest updates.
+  optional string before = 2;
+  // Absent: the server's default page size. More than its maximum is trimmed.
+  optional int32 limit = 3;
+}
+
+// One page, oldest first.
+message ListMessageUpdatesResponse {
+  repeated MessageUpdate updates = 1;
+  // For the page before this one; absent at the first update in the channel.
+  optional string next_cursor = 2;
+}
+
+// Says the caller is writing in a channel.
+message NotifyTypingRequest {
+  string channel_id = 1;
+}
+
+// Said, or ignored.
+message NotifyTypingResponse {}
 
 // The stored report.
 message ReportMessageResponse {
@@ -185,4 +288,48 @@ message ListReportsRequest {
 // The channel's reports.
 message ListReportsResponse {
   repeated MessageReport reports = 1;
+}
+
+// A message pinned to its channel. Deleting the message unpins it.
+message MessagePin {
+  string message_id = 1;
+  string channel_id = 2;
+  string pinned_by = 3;
+  google.protobuf.Timestamp pinned_at = 4;
+}
+
+// A pin and its message, as history gives it (with its files and updates).
+message PinnedMessage {
+  MessagePin pin = 1;
+  ChannelMessage message = 2;
+}
+
+// Pins a message.
+message PinMessageRequest {
+  string message_id = 1;
+}
+
+// The pin.
+message PinMessageResponse {
+  MessagePin pin = 1;
+}
+
+// Unpins a message.
+message UnpinMessageRequest {
+  string message_id = 1;
+}
+
+// Whether it was pinned.
+message UnpinMessageResponse {
+  bool changed = 1;
+}
+
+// Asks for a channel's pins.
+message ListPinsRequest {
+  string channel_id = 1;
+}
+
+// The channel's pins.
+message ListPinsResponse {
+  repeated PinnedMessage pins = 1;
 }

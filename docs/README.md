@@ -1,6 +1,6 @@
 # RaindropProto docs
 
-- [Conventions](conventions.md): naming, ids, times, open and closed sets, presence, evolving the schema
+- [Conventions](conventions.md): naming, ids, times, open and closed sets, presence, member profiles, disappearing messages, evolving the schema
 - [Errors](errors.md): how a failed call is reported, the status mapping, and every reason code
 - [Streams](streams.md): the event stream (ready, heartbeat, resubscribe, how it ends) and the attachment
   upload and download streams

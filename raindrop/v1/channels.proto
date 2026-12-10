@@ -9,7 +9,8 @@ option csharp_namespace = "RaindropServer.Grpc.Protocol";
 // What every channel has in common: create, list, read, rename, delete. A channel the caller may not
 // see is reported as channel_not_found, never as forbidden.
 service ChannelService {
-  // Every channel the caller may see, ordered by name, with what they may do in each.
+  // Every channel the caller may see, in the server's arrangement, with what they may do in each, and
+  // the server's categories.
   rpc ListChannels(ListChannelsRequest) returns (ListChannelsResponse);
 
   // One channel, and what the caller may do in it.
@@ -23,26 +24,109 @@ service ChannelService {
 
   // Delete it and everything in it: needs delete_channels.
   rpc DeleteChannel(DeleteChannelRequest) returns (DeleteChannelResponse);
+
+  // Set or clear what a channel is about: needs rename_channels. Capability channels.layout.v1, as for the
+  // calls below.
+  rpc SetChannelTopic(SetChannelTopicRequest) returns (SetChannelTopicResponse);
+
+  // Put channels and categories in order, and channels in categories: needs rename_channels. Only what
+  // is named moves; the rest keeps its place.
+  rpc ArrangeChannels(ArrangeChannelsRequest) returns (ArrangeChannelsResponse);
+
+  // Add a category, at the end: needs rename_channels.
+  rpc CreateCategory(CreateCategoryRequest) returns (CreateCategoryResponse);
+
+  // Rename a category: needs rename_channels.
+  rpc RenameCategory(RenameCategoryRequest) returns (RenameCategoryResponse);
+
+  // Remove a category: needs rename_channels. Its channels stay, outside any category.
+  rpc DeleteCategory(DeleteCategoryRequest) returns (DeleteCategoryResponse);
+
+  // The direct channel between the caller and another member, made the first time it is asked for: one
+  // per pair. Needs send_messages, and the capability channels.direct.v1, which a server whose owner turned
+  // direct messages off does not offer (direct_messages_disabled). Only its two members can see it, read it
+  // or join its encryption group; holding administrator or owning the server does not let anybody else in.
+  rpc OpenDirect(OpenDirectRequest) returns (OpenDirectResponse);
+
+  // Stop a member writing to the caller in direct messages, and the caller to them. Their direct channel
+  // stays, readable; neither can post in it while either has blocked the other. Says nothing to them.
+  rpc BlockMember(BlockMemberRequest) returns (BlockMemberResponse);
+
+  // Lift a block. Lifting one that is not there is not an error.
+  rpc UnblockMember(UnblockMemberRequest) returns (UnblockMemberResponse);
+
+  // Whom the caller has blocked.
+  rpc ListBlocked(ListBlockedRequest) returns (ListBlockedResponse);
+
+  // Make a text channel's messages disappear a while after they are sent, or stop: needs manage_messages
+  // there, or for a direct channel being one of its two members. It applies to messages sent afterwards;
+  // each carries its expires_at. Everyone who can see the channel is told (channel_updated). Capability
+  // messages.disappearing.v1.
+  rpc SetDisappearingMessages(SetDisappearingMessagesRequest) returns (SetDisappearingMessagesResponse);
 }
 
 // A channel as the caller sees it.
 message Channel {
   string channel_id = 1;
-  // "text" or "voice". An open set: a server may host types a client does not know, which it hides.
+  // "text", "voice" or "direct" (a text channel between two members; see participant_ids). An open set: a
+  // server may host types a client does not know, which it hides.
   string type = 2;
   string name = 3;
   string created_by = 4;
   google.protobuf.Timestamp created_at = 5;
   // What the calling member may do here, as permission names.
   repeated string your_permissions = 6;
+  // Its place among the channels of its category (or of those in none), lowest first; channels in the
+  // same place go by name.
+  int32 position = 7;
+  // The category it is in; absent for none.
+  optional string category_id = 8;
+  // What it is about, as its managers wrote it; absent for none. Like the name, the server can read it.
+  optional string topic = 9;
+  // For a direct channel, its two members. Its name is reserved and means nothing: show the other one's.
+  repeated string participant_ids = 10;
+  // How long a message sent here now lasts, in seconds; absent when messages stay. One of 86400 (a day),
+  // 604800 (a week) or 2419200 (four weeks).
+  optional uint32 disappear_after_seconds = 11;
+}
+
+// A heading channels are grouped under. Every member sees every category, whatever channels they see.
+message ChannelCategory {
+  string category_id = 1;
+  string name = 2;
+  // Its place among the categories, lowest first; categories in the same place go by name. Channels in no
+  // category come before every category.
+  int32 position = 3;
+}
+
+// Where one channel sits.
+message ChannelPlacement {
+  string channel_id = 1;
+  // Absent for no category.
+  optional string category_id = 2;
+  int32 position = 3;
+}
+
+// Where one category sits.
+message CategoryPlacement {
+  string category_id = 1;
+  int32 position = 2;
+}
+
+// The whole arrangement as one member sees it: every category, and where each channel they can see sits.
+message ChannelLayout {
+  repeated ChannelCategory categories = 1;
+  repeated ChannelPlacement channels = 2;
 }
 
 // Asks for every visible channel.
 message ListChannelsRequest {}
 
-// Every visible channel, by name.
+// Every visible channel, ordered by category, then position, then name.
 message ListChannelsResponse {
   repeated Channel channels = 1;
+  // Every category, in order. Empty from a server without channels.layout.v1.
+  repeated ChannelCategory categories = 2;
 }
 
 // Asks about one channel.
@@ -86,4 +170,109 @@ message DeleteChannelRequest {
 message DeleteChannelResponse {
   string channel_id = 1;
   string message = 2;
+}
+
+// Sets a channel's topic.
+message SetChannelTopicRequest {
+  string channel_id = 1;
+  // At most 1024 characters; empty clears it.
+  string topic = 2;
+}
+
+// The channel with its new topic.
+message SetChannelTopicResponse {
+  Channel channel = 1;
+}
+
+// Moves channels and categories. At most 500 of each in one call; every position from 0 to 100000.
+message ArrangeChannelsRequest {
+  repeated ChannelPlacement channels = 1;
+  repeated CategoryPlacement categories = 2;
+}
+
+// The arrangement afterwards.
+message ArrangeChannelsResponse {
+  ChannelLayout layout = 1;
+}
+
+// Adds a category.
+message CreateCategoryRequest {
+  // 1 to 64 characters.
+  string name = 1;
+}
+
+// The new category.
+message CreateCategoryResponse {
+  ChannelCategory category = 1;
+}
+
+// Renames a category.
+message RenameCategoryRequest {
+  string category_id = 1;
+  string name = 2;
+}
+
+// The category under its new name.
+message RenameCategoryResponse {
+  ChannelCategory category = 1;
+}
+
+// Removes a category.
+message DeleteCategoryRequest {
+  string category_id = 1;
+}
+
+// Whether there was one to remove.
+message DeleteCategoryResponse {
+  bool changed = 1;
+}
+
+// Asks for the direct channel with a member.
+message OpenDirectRequest {
+  string user_id = 1;
+}
+
+// The direct channel, new or not.
+message OpenDirectResponse {
+  Channel channel = 1;
+}
+
+// Blocks a member.
+message BlockMemberRequest {
+  string user_id = 1;
+}
+
+// Whether they were not blocked already.
+message BlockMemberResponse {
+  bool changed = 1;
+}
+
+// Lifts a block.
+message UnblockMemberRequest {
+  string user_id = 1;
+}
+
+// Whether there was one.
+message UnblockMemberResponse {
+  bool changed = 1;
+}
+
+// Asks whom the caller has blocked.
+message ListBlockedRequest {}
+
+// Their ids.
+message ListBlockedResponse {
+  repeated string user_ids = 1;
+}
+
+// Sets or clears how long a channel's messages last.
+message SetDisappearingMessagesRequest {
+  string channel_id = 1;
+  // 0 to stop; otherwise 86400, 604800 or 2419200 (invalid_disappearing_time).
+  uint32 seconds = 2;
+}
+
+// The channel as it now is.
+message SetDisappearingMessagesResponse {
+  Channel channel = 1;
 }

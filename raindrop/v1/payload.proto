@@ -14,9 +14,12 @@ option csharp_namespace = "RaindropServer.Grpc.Protocol";
 // The attestation is computed over fields, not over this encoding, so it is the same in both versions
 // (see RaindropCrypto/docs/wire-contracts.md, message attestation v1/v2).
 message MessagePayload {
-  // "text" or "files". An open set: a client shows a placeholder for one it does not know.
+  // "text" or "files", for a message. "edit" or "reaction", for an update to one (text.proto's
+  // MessageUpdate); neither is ever sent as a message. An open set: a client shows a placeholder for a
+  // message of a type it does not know, and ignores an update of one.
   string type = 1;
-  // The text, or a files message's caption (possibly empty).
+  // The text, or a files message's caption (possibly empty). An edit's new text or caption; a
+  // reaction's emoji.
   string body = 2;
   // Chosen by the sender before encrypting, so its own copy can be matched with the server's echo.
   string client_message_id = 3;
@@ -27,6 +30,34 @@ message MessagePayload {
   optional bytes attestation = 5;
   // A files message's files, in the order they are shown.
   repeated AttachmentDescriptor files = 6;
+  // The message_id, on the server, of the message this one is about: the one a message replies to, or
+  // the one an update changes. An update whose target is not the message the server attached it to is
+  // ignored, so the server cannot move one to another message.
+  optional string target_message_id = 7;
+  // The members the body mentions, in order and not overlapping. Inside the encryption, so the server
+  // never learns who is mentioned.
+  repeated Mention mentions = 8;
+  // The sender's profile key, 32 bytes, on a message (never an update): what opens their profile
+  // (MemberProfile on the server). Trusted only as the key of the member MLS proves sent it.
+  optional bytes profile_key = 9;
+}
+
+// What a member's profile holds, sealed under their profile key before the server stores it
+// (members.proto's SetProfile). Usernames stay the only names: there is no display name here.
+message ProfileContent {
+  // A square JPEG, 256 pixels on a side (clients may accept others). Absent: no picture.
+  optional bytes picture_jpeg = 1;
+  // A short line about them, at most 190 characters. Empty: none.
+  string about = 2;
+}
+
+// A member mentioned in a message's body, where the sender wrote "@" and their username. Clients show
+// the name user_id goes by now instead, so a mention cannot claim to be of somebody it is not.
+message Mention {
+  string user_id = 1;
+  // Where in the body it is, the "@" included, in UTF-16 code units.
+  uint32 start = 2;
+  uint32 length = 3;
 }
 
 // One encrypted file as a files message describes it: everything a recipient needs to fetch and open

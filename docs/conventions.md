@@ -43,10 +43,10 @@ generically renders a value it does not know:
   than those two fields sends neither: derive a title from the name and file it under "other". A role
   carries only the names its server's build knows; one saved by a newer build keeps the rest on the
   server, unsent and ungranted, until that build runs again
-- channel types (`text`, `voice`)
+- channel types (`text`, `voice`, `direct`)
 - voice leave reasons and transport names
 - capability names
-- payload types (`text`, `files`)
+- payload types (`text`, `files` for messages; `edit`, `reaction` for message updates)
 - plugin event types
 
 **Closed sets are enums** that only a protocol change can extend: `Presence`, `UserState`, `RoleKind`,
@@ -77,6 +77,37 @@ empty, the field is `optional` (scalars) or a wrapper message (lists):
 - **`ErrorInfo.metadata` may carry machine-readable facts** about a refusal, as string pairs. The `reason`
   stays the contract and the status message stays the text for people; clients that do not know a key
   ignore it.
+
+## Member profiles
+
+A member's picture and "about" line (`ProfileContent` in `payload.proto`) are sealed on their device, so the
+server only stores bytes: `SetProfile` takes the sealed blob (at most 64 KiB, empty removes it) and
+`GetProfiles` returns it for up to 12 members at a time, for those who are active members and have one.
+Capability `members.profiles.v1`.
+
+- `Member.profile_updated_at` says when a member's profile last changed, and `member_profile` (`ServerEvent`
+  35) is sent to every member when one is set (with `updated_at`) or removed (without it). A client fetches the
+  profile again.
+- The key that opens a profile is not on the server. It travels as `MessagePayload.profile_key` (field 9, 32
+  bytes) inside a member's encrypted text and files messages, never an update. A client trusts it only as the
+  key of the member MLS proves sent the message; it is not part of the attestation.
+- A picture is a square JPEG, and an about line is at most 190 characters. Only clients enforce these.
+- Errors: `profile_too_large` and `too_many_profiles`, see [errors](errors.md).
+
+## Disappearing messages
+
+A text channel, or a direct channel, can make its messages disappear a while after they are sent. `SetDisappearingMessages`
+takes a `channel_id` and `seconds`: 0 turns it off, and 86400 (a day), 604800 (a week) or 2419200 (four weeks) turn it on,
+anything else is `invalid_disappearing_time`. The caller needs `manage_messages` in the channel, or for a direct channel
+is one of its two members. Capability `messages.disappearing.v1`.
+
+- `Channel.disappear_after_seconds` (field 11, `optional`) is the current setting; absent means messages stay. Everyone who
+  can see the channel gets `channel_updated` when it changes.
+- It applies to messages sent afterwards. Each one carries its own `ChannelMessage.expires_at` (field 14), and each
+  `MessageUpdate` the same time as its message (`expires_at`, field 9). Messages already sent keep what they had.
+- The server removes an expired message with its updates, files and pin, and sends no event when it does. Clients drop a
+  message by their own clock and erase their cached copy.
+- Posting plaintext where the timer is on is `encryption_required`, see [errors](errors.md).
 
 ## Evolving the schema
 

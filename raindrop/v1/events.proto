@@ -3,6 +3,7 @@ syntax = "proto3";
 package raindrop.v1;
 
 import "google/protobuf/duration.proto";
+import "google/protobuf/timestamp.proto";
 import "raindrop/v1/channels.proto";
 import "raindrop/v1/devices.proto";
 import "raindrop/v1/members.proto";
@@ -111,6 +112,24 @@ message ServerEvent {
     // To the account's own streams: a channel or the server was muted or unmuted.
     MuteEvent mute_updated = 28;
 
+    // A message was edited or reacted to, to everyone who can see its channel.
+    MessageUpdate message_updated = 29;
+    // An update was taken back.
+    MessageUpdateRemovedEvent message_update_removed = 30;
+
+    // Somebody is writing a message, to everyone else who can see the channel. True for a few seconds.
+    TypingEvent typing = 31;
+
+    // A channel's topic changed, with the recipient's own permissions.
+    Channel channel_updated = 32;
+    // Channels or categories were moved, added, renamed or removed: the whole arrangement, as the recipient
+    // sees it.
+    ChannelLayout channel_layout = 33;
+    // A channel's pins changed: all of them, most recently pinned first.
+    PinsEvent pins_updated = 34;
+    // A member set or removed their profile, to every member: fetch it again (GetProfiles).
+    MemberProfileEvent member_profile = 35;
+
     // An event a server plugin publishes. Built-in events never use it.
     PluginEvent plugin = 100;
   }
@@ -123,6 +142,24 @@ message ReadyEvent {
   string protocol_version = 2;
   // How often to send a heartbeat.
   google.protobuf.Duration heartbeat_interval = 3;
+}
+
+// An update to a message was taken back.
+message MessageUpdateRemovedEvent {
+  string channel_id = 1;
+  string message_id = 2;
+  string update_id = 3;
+}
+
+// Somebody is writing in a channel.
+message TypingEvent {
+  string channel_id = 1;
+  string user_id = 2;
+}
+
+message PinsEvent {
+  string channel_id = 1;
+  repeated MessagePin pins = 2;
 }
 
 // A channel and everything in it were deleted.
@@ -221,4 +258,10 @@ message PluginEvent {
   string type = 1;
   // A protobuf message the plugin defines; clients without that plugin ignore it.
   bytes data = 2;
+}
+
+message MemberProfileEvent {
+  string user_id = 1;
+  // When it was set; absent when it was removed.
+  optional google.protobuf.Timestamp updated_at = 2;
 }

@@ -87,12 +87,27 @@ unknown, used up, expired or withdrawn, and the server does not say which), `can
 (`INVALID_ARGUMENT`; a kick without an end, an end in the past or beyond the server's maximum, a ban with an
 end, an unspecified kind, or a reason over 500 characters), `invalid_invite` (`INVALID_ARGUMENT`;
 `max_uses` below 1, or an expiry not in the future). `removed_from_server` (`PERMISSION_DENIED`) is how the
-event stream ends for a member who was just kicked or banned, see above.
+event stream ends for a member who was just kicked or banned, see above. `profile_too_large`
+(`INVALID_ARGUMENT`; a sealed profile over 64 KiB) and `too_many_profiles` (`INVALID_ARGUMENT`; more than 12
+members in one `GetProfiles`).
 
 **Channels and messages**
 `invalid_channel_type`, `channel_type_unsupported`, `invalid_channel_name`, `channel_name_taken`,
 `channel_not_found`, `wrong_channel_type`, `invalid_message`, `message_too_long`, `message_not_found`,
-`invalid_cursor`, `encryption_required`, `not_encrypted`, `invalid_reason`, `invalid_attestation`
+`invalid_cursor`, `encryption_required`, `not_encrypted`, `invalid_reason`, `invalid_attestation`,
+`too_many_updates` (`FAILED_PRECONDITION`; the sender, or everyone but the author, has used up the updates a
+message takes), `update_not_found` (`NOT_FOUND`; an update that is not there, or a report of something that
+is not an edit of that message by its author), `too_many_pins` (`FAILED_PRECONDITION`; the channel already
+has 50 pinned messages), `topic_too_long` (`INVALID_ARGUMENT`; over 1024 characters),
+`invalid_category_name` (`INVALID_ARGUMENT`; empty, over 64 characters, or with control characters),
+`category_not_found` (`NOT_FOUND`), `too_many_categories` (`FAILED_PRECONDITION`; 50 already),
+`invalid_arrangement` (`INVALID_ARGUMENT`; more than 500 channels or categories in one call, a channel or
+category named twice, or a position outside 0 to 100000), `direct_messages_disabled`
+(`FAILED_PRECONDITION`; the server's owner turned direct messages off), `invalid_direct`
+(`INVALID_ARGUMENT`; a direct channel or a block with oneself, or a direct channel in an arrangement),
+`invalid_disappearing_time` (`INVALID_ARGUMENT`; not 0, a day, a week or four weeks, or a channel that is not
+text). Posting plaintext where messages disappear is `encryption_required`, since deleted plaintext is
+archived for the server's owner
 
 **Notifications** (`NotificationService`)
 `notifications_disabled` (the server's owner has notifications off; `UNAVAILABLE`, returned for every call),

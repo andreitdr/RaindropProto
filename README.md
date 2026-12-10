@@ -12,16 +12,16 @@ protocol LiveKit's client SDK speaks.
 |---|---|---|
 | `server.proto` | `ServerService` | The handshake: protocol version, TLS fingerprint, identity key, capabilities |
 | `users.proto` | `UserService` | Signing in with a device key, sessions, profile, leaving |
-| `members.proto` | `MemberService` | The roster and presence, kicking and banning members, and invites |
+| `members.proto` | `MemberService` | The roster and presence, kicking and banning members, invites, and sealed member profiles |
 | `roles.proto` | `RoleService` | Roles and permissions |
-| `channels.proto` | `ChannelService` | Channel lifecycle |
-| `text.proto` | `TextChannelService` | Messages, history, deletion, reports |
+| `channels.proto` | `ChannelService` | Channel lifecycle, topics, order, categories, direct messages, blocking and disappearing messages |
+| `text.proto` | `TextChannelService` | Messages, history, deletion, reports, pinned messages |
 | `voice.proto` | `VoiceService` | Voice call control (the media is WebRTC) |
 | `devices.proto` | `DeviceService` | E2EE identity: devices, session binding, the identity vault, the authenticator, pairing |
 | `delivery.proto` | `DeliveryService` | The MLS delivery service: groups, commits, key packages, Welcomes |
 | `attachments.proto` | `AttachmentService` | Encrypted file upload (client stream) and download (server stream) |
 | `events.proto` | `EventService` | The bidirectional push stream |
 | `notifications.proto` | `NotificationService` | Read markers, mutes and phone push targets |
-| `payload.proto` | — | The plaintext inside an end-to-end encrypted message (clients only) |
+| `payload.proto` | — | The plaintext inside an end-to-end encrypted message, and what a member profile holds once sealed (clients only) |
 
 Start with [`docs/`](docs/README.md).
