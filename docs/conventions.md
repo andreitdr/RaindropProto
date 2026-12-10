@@ -15,9 +15,10 @@
   can grow a field without affecting another RPC.
 - A response that returns one entity wraps it (`CreateChannelResponse { Channel channel = 1; }`), which
   leaves room for metadata next to it later.
-- Lists are returned in full. Message history is the only paged call: it uses opaque
-  `next_cursor` (older) and `newer_cursor` (newer, for a page read around a message) strings that
-  clients pass back untouched and never parse.
+- Lists are returned in full, except three paged calls: message history (`GetHistory`), message updates
+  (`ListMessageUpdates`) and reports (`ListReports`). They use opaque `next_cursor` (older) and, for a
+  history page read around a message, `newer_cursor` (newer) strings that clients pass back untouched and
+  never parse.
 - Nothing sensitive goes in metadata except the session token (`authorization: Bearer <token>`). The
   one other header is `raindrop-presence: hidden` on the event stream (see [streams](streams.md)).
   Usernames, ids and sign-in signatures travel in request bodies, inside TLS.
@@ -50,7 +51,7 @@ generically renders a value it does not know:
 - plugin event types
 
 **Closed sets are enums** that only a protocol change can extend: `Presence`, `UserState`, `RoleKind`,
-`AttachmentKind`, `UploadState` and `PushPlatform`.
+`AttachmentKind`, `UploadState`, `PushPlatform` and `ReportStatus`.
 - Each has `<ENUM>_UNSPECIFIED = 0`. proto3 enums are open, so a value from a newer server decodes to
   something a client does not recognise, which it treats as `UNSPECIFIED`.
 - `Presence` is sorted by the client's own display order, never by its numbers. A new presence value
@@ -108,6 +109,28 @@ is one of its two members. Capability `messages.disappearing.v1`.
 - The server removes an expired message with its updates, files and pin, and sends no event when it does. Clients drop a
   message by their own clock and erase their cached copy.
 - Posting plaintext where the timer is on is `encryption_required`, see [errors](errors.md).
+
+## Reports
+
+A member reports an encrypted message with `ReportMessage`, revealing its text and the author device's
+attestation; the server checks it and keeps it as a `MessageReport`. Capability `moderation.reports.v1` adds
+review on top:
+
+- `MessageReport.status` (`ReportStatus`, field 11) is open, resolved or dismissed; `UNSPECIFIED`, from a
+  server without the capability, reads as open. A closed report carries `resolved_at`, the `resolution_note`
+  if one was given, and `resolved_by`, which is absent when the server owner closed it at the console.
+  `direct` (field 15) says the message was in a direct channel.
+- `ListReports` is paged, newest reported first, with `before`/`limit` and `next_cursor`, and filtered by
+  `statuses` (empty: all). An empty `channel_id` lists every channel's reports, direct channels' included,
+  and needs `manage_messages` server-wide; a `channel_id` needs `manage_messages` in that channel. A direct
+  channel's reports are only listed server-wide, since nobody but its two members can name it.
+- `ResolveReport` sets a report's status: `RESOLVED` or `DISMISSED` with an optional note of at most 500
+  characters, or `OPEN` to reopen it. Setting the status it already has changes nothing.
+- Who may see and close a report is who is sent its events: `message_reported` (`ServerEvent` 4) when it is
+  filed and `message_report_updated` (36) when its status changes, to holders of `manage_messages` in its
+  channel, or server-wide for a direct or deleted channel.
+- Errors: `report_not_found`, `invalid_report_status`, and `invalid_reason` for a long note, see
+  [errors](errors.md).
 
 ## Evolving the schema
 

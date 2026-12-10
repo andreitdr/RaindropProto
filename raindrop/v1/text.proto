@@ -56,8 +56,15 @@ service TextChannelService {
   // A channel's pinned messages, most recently pinned first, each with the message itself.
   rpc ListPins(ListPinsRequest) returns (ListPinsResponse);
 
-  // A channel's reports: needs manage_messages.
+  // Reports, newest reported first, one page at a time. With a channel_id, that channel's: needs
+  // manage_messages there. Without one, every channel's, direct channels' included: needs
+  // manage_messages server-wide. Statuses, paging and the empty channel_id need the capability
+  // "moderation.reports.v1"; an older server answers only a channel's, in full.
   rpc ListReports(ListReportsRequest) returns (ListReportsResponse);
+
+  // Close a report as resolved or dismissed, or open it again. Needs manage_messages where its message
+  // was, or server-wide for a direct channel's or a deleted channel's. Capability "moderation.reports.v1".
+  rpc ResolveReport(ResolveReportRequest) returns (ResolveReportResponse);
 }
 
 // A message as a client sees it. A deleted one still arrives, with no content or ciphertext and
@@ -144,6 +151,28 @@ message MessageReport {
   optional string reason = 8;
   google.protobuf.Timestamp message_sent_at = 9;
   google.protobuf.Timestamp reported_at = 10;
+  // Where the report stands. UNSPECIFIED (an older server) reads as open.
+  ReportStatus status = 11;
+  // Who resolved or dismissed it; absent while open, or when the server owner closed it at the console.
+  optional string resolved_by = 12;
+  // When it was resolved or dismissed; absent while open.
+  optional google.protobuf.Timestamp resolved_at = 13;
+  // What the moderator who closed it wrote, at most 500 characters.
+  optional string resolution_note = 14;
+  // The message was in a direct channel, whose members are its author and the reporter.
+  bool direct = 15;
+}
+
+// Where a report stands. A closed set: a value this build does not know decodes to UNSPECIFIED, which
+// reads as open.
+enum ReportStatus {
+  REPORT_STATUS_UNSPECIFIED = 0;
+  // Nobody has dealt with it yet.
+  REPORT_STATUS_OPEN = 1;
+  // A moderator acted on it.
+  REPORT_STATUS_RESOLVED = 2;
+  // A moderator decided it needed nothing.
+  REPORT_STATUS_DISMISSED = 3;
 }
 
 // Posts a plaintext message.
@@ -280,14 +309,37 @@ message ReportMessageResponse {
   MessageReport report = 1;
 }
 
-// Asks for a channel's reports.
+// Asks for one page of reports.
 message ListReportsRequest {
+  // A channel's reports; empty for every channel's.
   string channel_id = 1;
+  // Only reports in one of these; empty for every status.
+  repeated ReportStatus statuses = 2;
+  // next_cursor from the previous page, passed back untouched; absent for the newest reports.
+  optional string before = 3;
+  // Absent: the server's default page size. More than its maximum is trimmed.
+  optional int32 limit = 4;
 }
 
-// The channel's reports.
+// One page of reports, newest reported first.
 message ListReportsResponse {
   repeated MessageReport reports = 1;
+  // For the page after this one; absent on the last page.
+  optional string next_cursor = 2;
+}
+
+// Resolves, dismisses or reopens a report.
+message ResolveReportRequest {
+  string report_id = 1;
+  // RESOLVED or DISMISSED closes it; OPEN opens it again and forgets who closed it. UNSPECIFIED is refused.
+  ReportStatus status = 2;
+  // At most 500 characters; ignored when reopening.
+  optional string note = 3;
+}
+
+// The report as it now stands.
+message ResolveReportResponse {
+  MessageReport report = 1;
 }
 
 // A message pinned to its channel. Deleting the message unpins it.

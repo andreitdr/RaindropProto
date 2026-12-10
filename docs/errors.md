@@ -24,7 +24,7 @@ The server's domain layer throws `ApiException` with a kind; the gRPC layer maps
 | bad request | `INVALID_ARGUMENT` | `invalid_username`, `invalid_mls_message`, `message_too_long` |
 | unauthorized | `UNAUTHENTICATED` | `missing_token`, `invalid_session`, `invalid_credentials` |
 | forbidden | `PERMISSION_DENIED` | `missing_permission`, `device_required`, `banned`, `invite_required` |
-| not found | `NOT_FOUND` | `channel_not_found`, `attachment_not_found` |
+| not found | `NOT_FOUND` | `channel_not_found`, `attachment_not_found`, `report_not_found` |
 | conflict | `FAILED_PRECONDITION` | `username_taken`, `epoch_conflict`, `stale_epoch`, `report_mismatch`, `upload_offset_mismatch`, `camera_limit_reached`, `screen_share_limit_reached` |
 | too large | `RESOURCE_EXHAUSTED` | `chunk_too_large` |
 | unavailable | `UNAVAILABLE` | `voice_unavailable`, `push_unavailable`, `notifications_disabled` |
@@ -106,8 +106,11 @@ category named twice, or a position outside 0 to 100000), `direct_messages_disab
 (`FAILED_PRECONDITION`; the server's owner turned direct messages off), `invalid_direct`
 (`INVALID_ARGUMENT`; a direct channel or a block with oneself, or a direct channel in an arrangement),
 `invalid_disappearing_time` (`INVALID_ARGUMENT`; not 0, a day, a week or four weeks, or a channel that is not
-text). Posting plaintext where messages disappear is `encryption_required`, since deleted plaintext is
-archived for the server's owner
+text), `report_not_found` (`NOT_FOUND`; `ResolveReport` named a report that is not there),
+`invalid_report_status` (`INVALID_ARGUMENT`; `ResolveReport` with `REPORT_STATUS_UNSPECIFIED` or a status the
+server does not know). Posting plaintext where messages disappear is `encryption_required`, since deleted
+plaintext is archived for the server's owner. A resolution note over 500 characters is `invalid_reason`, and a
+`ListReports` cursor the server did not hand out is `invalid_cursor`
 
 **Notifications** (`NotificationService`)
 `notifications_disabled` (the server's owner has notifications off; `UNAVAILABLE`, returned for every call),

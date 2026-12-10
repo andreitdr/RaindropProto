@@ -65,7 +65,7 @@ message ServerEvent {
     ChannelMessage message_created = 2;
     // The tombstone: no content or ciphertext, deleted set.
     ChannelMessage message_deleted = 3;
-    // To members with manage_messages in the channel.
+    // To members with manage_messages in the channel, or server-wide for a direct channel.
     MessageReport message_reported = 4;
 
     // With the recipient's own permissions.
@@ -129,6 +129,8 @@ message ServerEvent {
     PinsEvent pins_updated = 34;
     // A member set or removed their profile, to every member: fetch it again (GetProfiles).
     MemberProfileEvent member_profile = 35;
+    // A report was resolved, dismissed or opened again, to those who were sent it.
+    MessageReport message_report_updated = 36;
 
     // An event a server plugin publishes. Built-in events never use it.
     PluginEvent plugin = 100;
