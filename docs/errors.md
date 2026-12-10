@@ -105,7 +105,10 @@ has 50 pinned messages), `topic_too_long` (`INVALID_ARGUMENT`; over 1024 charact
 `invalid_arrangement` (`INVALID_ARGUMENT`; more than 500 channels or categories in one call, a channel or
 category named twice, or a position outside 0 to 100000), `direct_messages_disabled`
 (`FAILED_PRECONDITION`; the server's owner turned direct messages off), `invalid_direct`
-(`INVALID_ARGUMENT`; a direct channel or a block with oneself, or a direct channel in an arrangement)
+(`INVALID_ARGUMENT`; a direct channel or a block with oneself, or a direct channel in an arrangement),
+`invalid_disappearing_time` (`INVALID_ARGUMENT`; not 0, a day, a week or four weeks, or a channel that is not
+text). Posting plaintext where messages disappear is `encryption_required`, since deleted plaintext is
+archived for the server's owner
 
 **Notifications** (`NotificationService`)
 `notifications_disabled` (the server's owner has notifications off; `UNAVAILABLE`, returned for every call),

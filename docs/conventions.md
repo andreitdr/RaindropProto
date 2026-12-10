@@ -94,6 +94,21 @@ Capability `members.profiles.v1`.
 - A picture is a square JPEG, and an about line is at most 190 characters. Only clients enforce these.
 - Errors: `profile_too_large` and `too_many_profiles`, see [errors](errors.md).
 
+## Disappearing messages
+
+A text channel, or a direct channel, can make its messages disappear a while after they are sent. `SetDisappearingMessages`
+takes a `channel_id` and `seconds`: 0 turns it off, and 86400 (a day), 604800 (a week) or 2419200 (four weeks) turn it on,
+anything else is `invalid_disappearing_time`. The caller needs `manage_messages` in the channel, or for a direct channel
+is one of its two members. Capability `messages.disappearing.v1`.
+
+- `Channel.disappear_after_seconds` (field 11, `optional`) is the current setting; absent means messages stay. Everyone who
+  can see the channel gets `channel_updated` when it changes.
+- It applies to messages sent afterwards. Each one carries its own `ChannelMessage.expires_at` (field 14), and each
+  `MessageUpdate` the same time as its message (`expires_at`, field 9). Messages already sent keep what they had.
+- The server removes an expired message with its updates, files and pin, and sends no event when it does. Clients drop a
+  message by their own clock and erase their cached copy.
+- Posting plaintext where the timer is on is `encryption_required`, see [errors](errors.md).
+
 ## Evolving the schema
 
 - Add fields with new numbers. Never renumber, retype or reuse a number. Delete a field with

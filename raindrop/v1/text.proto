@@ -84,6 +84,9 @@ message ChannelMessage {
   repeated MessageAttachment attachments = 12;
   // The updates to it, oldest first: in history, and empty in events. None once deleted.
   repeated MessageUpdate updates = 13;
+  // When it disappears, in a channel whose messages do (Channel.disappear_after_seconds); absent when it
+  // stays. The server removes it, its updates, files and pin soon after; clients erase their copy then.
+  optional google.protobuf.Timestamp expires_at = 14;
 }
 
 // An update to a message: an edit or a reaction, which only the channel's members can tell apart. It is
@@ -102,6 +105,8 @@ message MessageUpdate {
   bytes ciphertext = 6;
   int64 epoch = 7;
   string sender_device_id = 8;
+  // Its message's expires_at: it disappears with it.
+  optional google.protobuf.Timestamp expires_at = 9;
 }
 
 // An encrypted file a message carries, as far as the server can describe it.

@@ -14,7 +14,7 @@ protocol LiveKit's client SDK speaks.
 | `users.proto` | `UserService` | Registration, login, sessions, profile, leaving |
 | `members.proto` | `MemberService` | The roster and presence, kicking and banning members, invites, and sealed member profiles |
 | `roles.proto` | `RoleService` | Roles and permissions |
-| `channels.proto` | `ChannelService` | Channel lifecycle, topics, order, categories, direct messages and blocking |
+| `channels.proto` | `ChannelService` | Channel lifecycle, topics, order, categories, direct messages, blocking and disappearing messages |
 | `text.proto` | `TextChannelService` | Messages, history, deletion, reports, pinned messages |
 | `voice.proto` | `VoiceService` | Voice call control (the media is WebRTC) |
 | `devices.proto` | `DeviceService` | E2EE identity: devices, session binding, key backup, device linking |

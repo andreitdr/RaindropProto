@@ -57,6 +57,12 @@ service ChannelService {
 
   // Whom the caller has blocked.
   rpc ListBlocked(ListBlockedRequest) returns (ListBlockedResponse);
+
+  // Make a text channel's messages disappear a while after they are sent, or stop: needs manage_messages
+  // there, or for a direct channel being one of its two members. It applies to messages sent afterwards;
+  // each carries its expires_at. Everyone who can see the channel is told (channel_updated). Capability
+  // messages.disappearing.v1.
+  rpc SetDisappearingMessages(SetDisappearingMessagesRequest) returns (SetDisappearingMessagesResponse);
 }
 
 // A channel as the caller sees it.
@@ -79,6 +85,9 @@ message Channel {
   optional string topic = 9;
   // For a direct channel, its two members. Its name is reserved and means nothing: show the other one's.
   repeated string participant_ids = 10;
+  // How long a message sent here now lasts, in seconds; absent when messages stay. One of 86400 (a day),
+  // 604800 (a week) or 2419200 (four weeks).
+  optional uint32 disappear_after_seconds = 11;
 }
 
 // A heading channels are grouped under. Every member sees every category, whatever channels they see.
@@ -254,4 +263,16 @@ message ListBlockedRequest {}
 // Their ids.
 message ListBlockedResponse {
   repeated string user_ids = 1;
+}
+
+// Sets or clears how long a channel's messages last.
+message SetDisappearingMessagesRequest {
+  string channel_id = 1;
+  // 0 to stop; otherwise 86400, 604800 or 2419200 (invalid_disappearing_time).
+  uint32 seconds = 2;
+}
+
+// The channel as it now is.
+message SetDisappearingMessagesResponse {
+  Channel channel = 1;
 }
