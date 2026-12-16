@@ -37,6 +37,24 @@ service DeviceService {
   // words. Anonymous.
   rpc GetSealedRoot(GetSealedRootRequest) returns (GetSealedRootResponse);
 
+  // Sets the account's recovery authority, what an identity replacement is checked against: needs a
+  // bound session. Set once, because a stolen device has a bound session too (authority_exists): after
+  // that only RotateRecoveryAuthority, replacing the identity (UserService.CompleteAuth) or a claim
+  // changes it.
+  rpc PutRecoveryAuthority(PutRecoveryAuthorityRequest) returns (PutRecoveryAuthorityResponse);
+
+  // Puts an authority for new recovery words in the current one's place, approved by the words it was
+  // sealed for and an authenticator or backup code: needs a bound session. The old words cannot
+  // replace the identity any more.
+  rpc RotateRecoveryAuthority(RotateRecoveryAuthorityRequest) returns (RotateRecoveryAuthorityResponse);
+
+  // Whether the account has a recovery authority: needs a bound session.
+  rpc GetRecoveryAuthorityStatus(GetRecoveryAuthorityStatusRequest) returns (GetRecoveryAuthorityStatusResponse);
+
+  // The recovery authority stored under a lookup id, for a person replacing their identity with only
+  // the recovery words. Anonymous.
+  rpc GetRecoveryAuthority(GetRecoveryAuthorityRequest) returns (GetRecoveryAuthorityResponse);
+
   // Set or replace the account's authenticator: needs a bound session, so any device still paired
   // can replace a lost one.
   rpc EnrollAuthenticator(EnrollAuthenticatorRequest) returns (EnrollAuthenticatorResponse);
@@ -75,6 +93,16 @@ message Device {
   google.protobuf.Timestamp created_at = 3;
 }
 
+// Why an account's identity key changed.
+enum IdentityResetReason {
+  // Unknown, or an older server.
+  IDENTITY_RESET_REASON_UNSPECIFIED = 0;
+  // The server's owner let a new identity take the account over (a claim code).
+  IDENTITY_RESET_REASON_CLAIMED = 1;
+  // The person replaced it with their recovery words.
+  IDENTITY_RESET_REASON_RECOVERY_WORDS = 2;
+}
+
 // One user's identity key and active devices.
 message UserDevices {
   string user_id = 1;
@@ -82,6 +110,10 @@ message UserDevices {
   optional bytes identity_key = 2;
   // Oldest first.
   repeated Device devices = 3;
+  // When this key took another's place; absent for an account's first. The server's word: a reason to
+  // compare safety numbers, never proof.
+  optional google.protobuf.Timestamp identity_reset_at = 4;
+  IdentityResetReason identity_reset_reason = 5;
 }
 
 // Confirms a device.
@@ -175,6 +207,60 @@ message GetSealedRootResponse {
   // The vault (its server list above all), sealed under the root: it opens only once the sealed root
   // has. Lets a device recovering with the words reach every server at once, before signing in.
   bytes vault = 2;
+}
+
+// A key only the person's recovery words can open, which approves replacing their identity. Every
+// device can make one; none can use it.
+message RecoveryAuthority {
+  // 32 lower-case hex characters, derived from the recovery key and this server's identity key;
+  // unrelated to the identity vault's.
+  string lookup_id = 1;
+  // Ed25519, 32 bytes.
+  bytes public_key = 2;
+  // The private half, sealed for the recovery words. Opaque, at most 256 bytes.
+  bytes sealed_key = 3;
+}
+
+// Sets the account's recovery authority.
+message PutRecoveryAuthorityRequest {
+  RecoveryAuthority authority = 1;
+}
+
+// Nothing to say.
+message PutRecoveryAuthorityResponse {}
+
+// Changes the account's recovery authority for one sealed for new recovery words.
+message RotateRecoveryAuthorityRequest {
+  RecoveryAuthority next = 1;
+  // Ed25519 by the current authority over "raindrop/recovery-authority-rotation/v1\n" and these
+  // fields, each after its length as a u16 (big-endian): the server's identity key, the account id,
+  // the current authority's public key, next.lookup_id, next.public_key, SHA-256(next.sealed_key).
+  // It is good once: the authority it names is gone afterwards.
+  bytes signature = 2;
+  // As for replacing the identity: needed when the account has an authenticator.
+  optional string authenticator_code = 3;
+}
+
+// Nothing to say.
+message RotateRecoveryAuthorityResponse {}
+
+// Asks about the account's recovery authority.
+message GetRecoveryAuthorityStatusRequest {}
+
+// The lookup id it is stored under; absent when there is none.
+message GetRecoveryAuthorityStatusResponse {
+  optional string lookup_id = 1;
+}
+
+// Asks for a recovery authority by its lookup id.
+message GetRecoveryAuthorityRequest {
+  string lookup_id = 1;
+}
+
+// The authority, and the account it is for.
+message GetRecoveryAuthorityResponse {
+  string user_id = 1;
+  RecoveryAuthority authority = 2;
 }
 
 // Sets the account's authenticator.

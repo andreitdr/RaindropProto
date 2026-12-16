@@ -3,6 +3,7 @@ syntax = "proto3";
 package raindrop.v1;
 
 import "google/protobuf/timestamp.proto";
+import "raindrop/v1/devices.proto";
 
 option csharp_namespace = "RaindropServer.Grpc.Protocol";
 
@@ -152,6 +153,22 @@ message CompleteAuthRequest {
   // An invite code. Needed when the UUID has no account yet (or an erased one) and the server's
   // registration is "invite" (GetServerInfo); ignored otherwise.
   optional string invite_code = 9;
+  // Replaces the account's identity with the one that signed this certificate, for a person whose
+  // device was stolen while unlocked. Not together with claim_code.
+  optional IdentityReplacement identity_replacement = 10;
+}
+
+// Proof that the recovery words approve a new identity. The account keeps its id, username, roles and
+// authorship; its old identity, devices, vault and authenticator are dropped, all at once, and every
+// member is sent identity_reset. CompleteAuthRequest.authenticator_code is needed too when the account
+// has an authenticator: the current one, or one it replaced in the last 30 days.
+message IdentityReplacement {
+  // Ed25519 by the account's recovery authority over "raindrop/identity-replacement/v1\n" and then,
+  // each with its u16 length before it: the server's identity key, user_id, nonce,
+  // SHA-256(certificate), next.lookup_id, next.public_key, SHA-256(next.sealed_key).
+  bytes signature = 1;
+  // The recovery authority that takes over, sealed for the person's new recovery words.
+  RecoveryAuthority next = 2;
 }
 
 // The new session, already bound to the device.

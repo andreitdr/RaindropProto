@@ -217,6 +217,7 @@ message DeviceEvent {
 // A user reset their identity key.
 message IdentityResetEvent {
   string user_id = 1;
+  IdentityResetReason reason = 2;
 }
 
 // A commit was accepted.
