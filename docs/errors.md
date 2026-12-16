@@ -71,7 +71,12 @@ authenticator code (`RequestRecovery`): `recovery_pending` (the wait is still ru
 without a code), `recovery_cancelled` (one of the account's devices cancelled this device's wait),
 `recovery_unavailable` (this server lets nobody in without a code), `recovery_not_needed` (the account has
 no authenticator, so the device can simply sign in), `too_many_recoveries` (five devices are already
-waiting), and `invalid_claim` (a claim code that is wrong, spent, lapsed or for another account)
+waiting), `invalid_claim` (a claim code that is wrong, spent, lapsed or for another account), and for
+replacing the identity with the recovery words (`CompleteAuth.identity_replacement`): `invalid_replacement`
+(the same answer for every refusal before the signature is checked, and for a replacement sent along with a
+`claim_code`; `authenticator_required` and `invalid_authenticator_code` apply to it too), and for
+`DeviceService.RotateRecoveryAuthority`: `invalid_rotation` (the account has no authority, or the
+signature is not the current one's; the code errors above apply to it too)
 
 **Roles and members**
 `invalid_role_name`, `role_name_taken`, `role_not_found`, `invalid_permission`, `role_immutable`,
@@ -122,7 +127,8 @@ cannot see is `channel_not_found`, and a message not in the channel `message_not
 **End-to-end encryption**
 `device_required`, `invalid_certificate`, `identity_mismatch`, `device_exists`, `device_not_found`,
 `too_many_devices`, `too_many_users`, `no_challenge`, `invalid_signature`,
-`invalid_vault`, `vault_not_found`, `invalid_authenticator`,
+`invalid_vault`, `vault_not_found`, `invalid_authenticator`, `invalid_authority` (a recovery authority of the wrong
+shape), `authority_exists` (the account already has one, or the lookup id is taken), `authority_not_found` (none under that lookup id),
 `invalid_pairing`, `pairing_not_found`, `pairing_busy`, `invalid_mls_message`, `wrong_group`, `group_not_found`, `group_exists`,
 `epoch_conflict`, `stale_epoch`, `not_allowed_in_group`, `too_many_key_packages`, `invalid_welcome`,
 `certificate_mismatch`, and for recovering a broken group (`DeliveryService.ResetGroup`, `CreateGroup`):

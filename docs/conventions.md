@@ -95,6 +95,29 @@ Capability `members.profiles.v1`.
 - A picture is a square JPEG, and an about line is at most 190 characters. Only clients enforce these.
 - Errors: `profile_too_large` and `too_many_profiles`, see [errors](errors.md).
 
+## Replacing an identity
+
+A person whose paired device was stolen while unlocked can put a new identity in the old one's place with
+their recovery words. Capability `identity.replacement.v1`. The account keeps its id, username, roles and
+authorship; its devices, vault and authenticator are dropped, all at once.
+
+- `DeviceService.PutRecoveryAuthority` (bound session, once per account), `GetRecoveryAuthorityStatus` (bound)
+  and `GetRecoveryAuthority` (anonymous, by `lookup_id`) carry a `RecoveryAuthority`: an Ed25519 public key
+  and the private half sealed so only the words open it.
+- `DeviceService.RotateRecoveryAuthority` (bound session) puts an authority for new recovery words in the
+  current one's place, so the old words can no longer replace the identity. It carries `next`, the current
+  authority's `signature` over it (good once, as the authority it names is gone afterwards) and, when the
+  account has an authenticator, `authenticator_code`.
+- `CompleteAuthRequest.identity_replacement` (field 10) carries the authority's `signature` over the
+  replacement (the layout is in RaindropCrypto's wire contracts) and the `next` authority, sealed for the
+  new words. It is not sent together with `claim_code`; `authenticator_code` is needed too when the account
+  has an authenticator.
+- `UserDevices.identity_reset_at` and `identity_reset_reason`, and `IdentityResetEvent.reason`, say when and
+  why a key changed: `CLAIMED` (the server's owner) or `RECOVERY_WORDS`. They are the server's word, a reason
+  to compare safety numbers and never proof; `UNSPECIFIED` is an older server.
+- Errors: `invalid_replacement`, `authority_exists`, `invalid_authority` and `authority_not_found`, see
+  [errors](errors.md).
+
 ## Disappearing messages
 
 A text channel, or a direct channel, can make its messages disappear a while after they are sent. `SetDisappearingMessages`
