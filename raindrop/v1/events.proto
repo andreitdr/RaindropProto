@@ -65,7 +65,7 @@ message ServerEvent {
     ChannelMessage message_created = 2;
     // The tombstone: no content or ciphertext, deleted set.
     ChannelMessage message_deleted = 3;
-    // To members with manage_messages in the channel, or server-wide for a direct channel.
+    // To administrators, whichever channel the message was in.
     MessageReport message_reported = 4;
 
     // With the recipient's own permissions.

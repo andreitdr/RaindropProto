@@ -56,14 +56,14 @@ service TextChannelService {
   // A channel's pinned messages, most recently pinned first, each with the message itself.
   rpc ListPins(ListPinsRequest) returns (ListPinsResponse);
 
-  // Reports, newest reported first, one page at a time. With a channel_id, that channel's: needs
-  // manage_messages there. Without one, every channel's, direct channels' included: needs
-  // manage_messages server-wide. Statuses, paging and the empty channel_id need the capability
-  // "moderation.reports.v1"; an older server answers only a channel's, in full.
+  // Reports, newest reported first, one page at a time: a channel's with a channel_id, else every
+  // channel's, direct channels' included. Needs administrator. Statuses, paging and the empty
+  // channel_id need the capability "moderation.reports.v1"; an older server answers only a channel's,
+  // in full.
   rpc ListReports(ListReportsRequest) returns (ListReportsResponse);
 
-  // Close a report as resolved or dismissed, or open it again. Needs manage_messages where its message
-  // was, or server-wide for a direct channel's or a deleted channel's. Capability "moderation.reports.v1".
+  // Close a report as resolved or dismissed, or open it again. Needs administrator.
+  // Capability "moderation.reports.v1".
   rpc ResolveReport(ResolveReportRequest) returns (ResolveReportResponse);
 }
 
@@ -157,7 +157,7 @@ message MessageReport {
   optional string resolved_by = 12;
   // When it was resolved or dismissed; absent while open.
   optional google.protobuf.Timestamp resolved_at = 13;
-  // What the moderator who closed it wrote, at most 500 characters.
+  // What the administrator who closed it wrote, at most 500 characters.
   optional string resolution_note = 14;
   // The message was in a direct channel, whose members are its author and the reporter.
   bool direct = 15;
@@ -169,9 +169,9 @@ enum ReportStatus {
   REPORT_STATUS_UNSPECIFIED = 0;
   // Nobody has dealt with it yet.
   REPORT_STATUS_OPEN = 1;
-  // A moderator acted on it.
+  // An administrator acted on it.
   REPORT_STATUS_RESOLVED = 2;
-  // A moderator decided it needed nothing.
+  // An administrator decided it needed nothing.
   REPORT_STATUS_DISMISSED = 3;
 }
 

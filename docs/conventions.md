@@ -141,17 +141,17 @@ review on top:
 
 - `MessageReport.status` (`ReportStatus`, field 11) is open, resolved or dismissed; `UNSPECIFIED`, from a
   server without the capability, reads as open. A closed report carries `resolved_at`, the `resolution_note`
-  if one was given, and `resolved_by`, which is absent when the server owner closed it at the console.
+  if one was given, and `resolved_by`, which is absent when the server owner closed it at the console or the dashboard.
   `direct` (field 15) says the message was in a direct channel.
 - `ListReports` is paged, newest reported first, with `before`/`limit` and `next_cursor`, and filtered by
-  `statuses` (empty: all). An empty `channel_id` lists every channel's reports, direct channels' included,
-  and needs `manage_messages` server-wide; a `channel_id` needs `manage_messages` in that channel. A direct
-  channel's reports are only listed server-wide, since nobody but its two members can name it.
+  `statuses` (empty: all). An empty `channel_id` lists every channel's reports, direct channels' included;
+  a `channel_id` lists one channel's, and only a channel the caller can see. Either way it needs
+  `administrator`.
 - `ResolveReport` sets a report's status: `RESOLVED` or `DISMISSED` with an optional note of at most 500
   characters, or `OPEN` to reopen it. Setting the status it already has changes nothing.
 - Who may see and close a report is who is sent its events: `message_reported` (`ServerEvent` 4) when it is
-  filed and `message_report_updated` (36) when its status changes, to holders of `manage_messages` in its
-  channel, or server-wide for a direct or deleted channel.
+  filed and `message_report_updated` (36) when its status changes, to holders of `administrator`, whichever
+  channel it came from. `manage_messages` alone does not open reports.
 - Errors: `report_not_found`, `invalid_report_status`, and `invalid_reason` for a long note, see
   [errors](errors.md).
 
