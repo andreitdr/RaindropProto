@@ -1,0 +1,162 @@
+syntax = "proto3";
+
+package raindrop.v1;
+
+option csharp_namespace = "RaindropServer.Grpc.Protocol";
+
+// What two paired devices of one person say to each other over the direct connection between them, so that
+// both hold the same messages, servers and settings. No server ever sees any of it: the connection is
+// encrypted from device to device (RaindropCrypto/docs/device-sync.md) and passes through nothing but the
+// network the two share.
+//
+// Each frame of that connection is one of these, encoded. Both sides send hello first, once, and reveal once
+// they have the other's. A side says nothing more until it has approved the other's key, which it does on its
+// own: refused is all else a device hears from one that has not.
+message DeviceSyncFrame {
+  // Exactly one; a device ignores a frame with one it does not know.
+  oneof frame {
+    SyncHello hello = 1;
+    SyncRefused refused = 2;
+    SyncPeers peers = 3;
+    SyncVault vault = 4;
+    SyncStores stores = 5;
+    SyncPull pull = 6;
+    SyncOffer offer = 7;
+    SyncWant want = 8;
+    SyncRecords records = 9;
+    SyncReveal reveal = 10;
+  }
+}
+
+// Who is speaking. A second one ends the connection.
+message SyncHello {
+  // 1.
+  uint32 version = 1;
+  // The install's id in the person's vault, and what the device calls itself.
+  string install_id = 2;
+  string device_name = 3;
+  // From the pairing approval, by a device that was just paired with the other: approves its key, once.
+  optional bytes ticket = 4;
+  // Binds the sender to the nonce it will reveal, before it has seen the receiver's: SHA-256 of, one after the
+  // other and with nothing in between,
+  //
+  //   "raindrop/device-sync/check-commitment/v1\n" in ASCII
+  //   the sender's public sync key, 32 bytes
+  //   the receiver's public sync key, 32 bytes
+  //   the sender's nonce, 32 random bytes, made anew for each connection
+  //
+  // The keys are the ones the connection proved. Anything but 32 bytes ends the connection.
+  bytes check_commitment = 5;
+}
+
+// Opens the sender's check_commitment, so that both sides can show the number a person compares before they
+// approve a device. It is sent once, after the receiver's hello has come with a commitment, whether the sender
+// has approved the receiver or not. One that comes before the hello or a second time, or that does not match
+// the commitment, ends the connection.
+//
+// Neither side can choose anything once it has seen the other's nonce, so a device in the middle cannot look
+// for keys or nonces that give the same number on both sides. The number is the first 20 bytes of SHA-256 of
+//
+//   "raindrop/device-sync/check-number/v1\n" in ASCII
+//   the two public sync keys, 32 bytes each, the one that sorts first (as unsigned bytes) in front
+//   the two nonces, 32 bytes each, in the order of their keys
+//
+// as four groups of five bytes, each a big-endian number modulo 100000, written with five digits.
+message SyncReveal {
+  // 32 bytes.
+  bytes nonce = 1;
+}
+
+// The other device's key is not one the person has approved here. Said again every 30 seconds for as long as
+// that is so, since a connection nothing is heard over is given up, and the number goes with it.
+message SyncRefused {}
+
+// The devices the person has approved on the sender, so that approving a device once is enough for all. The
+// first from a device that had refused the receiver says that it has approved it since: what the receiver sent
+// before went unheard, so it tells everything again.
+message SyncPeers {
+  repeated SyncPeer peers = 1;
+  // Keys of devices the person took off their accounts, and of those that were only approved through one of
+  // them. They are never approved again.
+  repeated bytes removed_keys = 2;
+  // Devices taken off the person's accounts, as far as the sender has heard: also those whose key it does not
+  // know, and those that only the vault calls removed, which whoever holds the root can write. Such a device
+  // is let in again once the person approves it later than that.
+  repeated SyncRemovedDevice removed_devices = 3;
+}
+
+// One device that was taken off.
+message SyncRemovedDevice {
+  string install_id = 1;
+  // When, in milliseconds since 1970. One more than a day ahead of the receiver's clock is passed over.
+  int64 removed_at_ms = 2;
+}
+
+// One approved device.
+message SyncPeer {
+  string install_id = 1;
+  // The device's public sync key, 32 bytes.
+  bytes public_key = 2;
+  string device_name = 3;
+  // The keys of the devices this approval came through, nearest first. Empty when the person approved the
+  // device on the sender. The receiver puts the sender's own key, which the connection proved, in front. When
+  // one of them is removed, this device goes with it. At most 8, with the sender's.
+  repeated bytes introduced_by = 4;
+  // The keys this device had before it was paired again, newest first, at most 8. They are not let in any more,
+  // but what they introduced stands. A key in removed_keys is never one of them: that device was taken off.
+  repeated bytes earlier_keys = 5;
+  // When the person approved it, on whichever device that was, in milliseconds since 1970: a device that was
+  // removed is let in only if this is later. Absent, or more than a day ahead of the receiver's clock, it is
+  // earlier than any removal.
+  int64 approved_at_ms = 6;
+}
+
+// The sender's vault: servers, devices and settings, in the encoding each server holds sealed.
+message SyncVault {
+  bytes vault = 1;
+}
+
+// The message stores on the sender, one per server. Sent again whenever one has something new, and now and
+// then when none has, so that the other side knows the sender is still there.
+message SyncStores {
+  repeated SyncStore stores = 1;
+  // The sender has taken in everything the receiver told it of.
+  bool caught_up = 2;
+}
+
+// One server's store. The blobs in pull, offer, want and records are RaindropCrypto's.
+message SyncStore {
+  // The person's account id there, the same on all their devices.
+  string account_id = 1;
+  // Random, made with the store.
+  bytes store_id = 2;
+  // The newest position in its log.
+  int64 head = 3;
+}
+
+// Asks what a store's log has after a position.
+message SyncPull {
+  // Chosen by the sender, repeated in the answer.
+  uint32 request_id = 1;
+  string account_id = 2;
+  int64 after = 3;
+}
+
+// The answer to pull. Empty when the store is no longer there.
+message SyncOffer {
+  uint32 request_id = 1;
+  optional bytes offer = 2;
+}
+
+// Asks for the content of what was offered.
+message SyncWant {
+  uint32 request_id = 1;
+  string account_id = 2;
+  bytes want = 3;
+}
+
+// The answer to want. Empty when the store is no longer there.
+message SyncRecords {
+  uint32 request_id = 1;
+  optional bytes records = 2;
+}

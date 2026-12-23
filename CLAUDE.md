@@ -61,8 +61,8 @@ The server needs nothing run by hand: `dotnet build` regenerates its C#.
 ## Layout and rules
 
 Everything is package `raindrop.v1`, in `raindrop/v1/`, one file per domain and one service per file
-(`payload.proto` has no service: it is the plaintext *inside* an encrypted message, which only clients
-read). Full conventions: [`docs/conventions.md`](docs/conventions.md). The ones that matter most:
+(`payload.proto` and `device_sync.proto` have no service: the first is the plaintext *inside* an encrypted
+message, the second what a person's devices say to each other directly; only clients read either). Full conventions: [`docs/conventions.md`](docs/conventions.md). The ones that matter most:
 
 - **Wire compatibility is permanent.** Never renumber, retype or reuse a field number; delete a field by
   `reserved`-ing its number and name. Renaming is safe on the wire but breaks generated code on both

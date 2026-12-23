@@ -4,8 +4,10 @@
 
 - One package, `raindrop.v1`, in `raindrop/v1/`. A breaking redesign would be `raindrop.v2` beside it,
   served alongside v1 for as long as clients need it. It would not be an edit to v1.
-- One service per domain, one domain per file. `payload.proto` is the exception: it has no service,
-  because it describes the plaintext inside an MLS message, which never crosses the wire unencrypted.
+- One service per domain, one domain per file. `payload.proto` and `device_sync.proto` are the exceptions: they have no
+  service. The first describes the plaintext inside an MLS message, which never crosses the wire unencrypted.
+  The second is what two of a person's devices send each other over a direct connection on their network
+  ([device sync](../../RaindropCrypto/docs/device-sync.md)), which no server sees.
 - `option csharp_namespace = "RaindropServer.Grpc.Protocol"` on every file, so the server's generated
   types never collide with its domain types of the same name (`UserService`, `Channel`, …).
 
