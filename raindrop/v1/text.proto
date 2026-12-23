@@ -161,6 +161,33 @@ message MessageReport {
   optional string resolution_note = 14;
   // The message was in a direct channel, whose members are its author and the reporter.
   bool direct = 15;
+  // The files the reported message carried, and each one's preview, in the message's order. Empty for a
+  // message with none, and from a server without moderation.report_files.v1.
+  repeated ReportedFile files = 16;
+}
+
+// A file of a reported message, as the server knows it: everything here but the key is what the server
+// stored when the file was sent, so a reporter cannot change it. The file's name is not here, because
+// nothing proves it. Download it with DownloadRequest.report_id.
+message ReportedFile {
+  string attachment_id = 1;
+  AttachmentKind kind = 2;
+  // As declared when it was uploaded; empty for a file without one.
+  string extension = 3;
+  int64 ciphertext_size = 4;
+  // 32 bytes. What the downloaded ciphertext must hash to before it is opened.
+  bytes ciphertext_sha256 = 5;
+  // The file's raindrop/attachment/v1 key, 32 bytes, as the reporter revealed it; the server does not
+  // check that it opens the file. Absent when the reporter's client sent none, and once the server has
+  // erased it (a while after the report was closed): the file cannot be opened from the report then.
+  optional bytes key = 6;
+}
+
+// The key of one of the reported message's files, which the reporter reveals.
+message RevealedFile {
+  string attachment_id = 1;
+  // The file's raindrop/attachment/v1 key, 32 bytes.
+  bytes key = 2;
 }
 
 // Where a report stands. A closed set: a value this build does not know decodes to UNSPECIFIED, which
@@ -241,7 +268,8 @@ message DeleteMessageResponse {
 // Reports an encrypted message. Every signed field is exactly as the sender signed it.
 message ReportMessageRequest {
   string message_id = 1;
-  // The decrypted text the reporter reveals.
+  // The decrypted text the reporter reveals. Empty only for a message that carries files and has no
+  // caption (moderation.report_files.v1; an older server refuses that as invalid_message).
   string body = 2;
   string client_message_id = 3;
   int64 client_sent_at_unix_ms = 4;
@@ -256,6 +284,10 @@ message ReportMessageRequest {
   // When the text reported is an edit's: the update that made it. Every signed field is then the
   // edit's, and the signature its device's.
   optional string update_id = 9;
+  // The keys of the message's files and their previews, so administrators can open them. One the
+  // message does not carry is ignored. Sent with an edit too, whose attestation covers no files.
+  // Capability moderation.report_files.v1; an older server ignores it.
+  repeated RevealedFile revealed_files = 10;
 }
 
 // Updates a message.

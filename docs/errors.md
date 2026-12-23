@@ -115,7 +115,8 @@ text), `report_not_found` (`NOT_FOUND`; `ResolveReport` named a report that is n
 `invalid_report_status` (`INVALID_ARGUMENT`; `ResolveReport` with `REPORT_STATUS_UNSPECIFIED` or a status the
 server does not know). Posting plaintext where messages disappear is `encryption_required`, since deleted
 plaintext is archived for the server's owner. A resolution note over 500 characters is `invalid_reason`, and a
-`ListReports` cursor the server did not hand out is `invalid_cursor`
+`ListReports` cursor the server did not hand out is `invalid_cursor`. A report with an empty `body` for a message
+without files is `invalid_message`, and a revealed file key that is not 32 bytes is `invalid_attachment`
 
 **Notifications** (`NotificationService`)
 `notifications_disabled` (the server's owner has notifications off; `UNAVAILABLE`, returned for every call),
