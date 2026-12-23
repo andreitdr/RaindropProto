@@ -23,5 +23,6 @@ protocol LiveKit's client SDK speaks.
 | `events.proto` | `EventService` | The bidirectional push stream |
 | `notifications.proto` | `NotificationService` | Read markers, mutes and phone push targets |
 | `payload.proto` | — | The plaintext inside an end-to-end encrypted message, and what a member profile holds once sealed (clients only) |
+| `device_sync.proto` | — | What two paired devices of one person say to each other over a direct, encrypted connection on their network (clients only; no server sees it) |
 
 Start with [`docs/`](docs/README.md).
