@@ -179,6 +179,10 @@ message DownloadRequest {
   string attachment_id = 1;
   // Where to start: the size of what a client already has, to resume.
   int64 offset = 2;
+  // Reads the file as evidence in this report instead: needs administrator, not sight of the channel,
+  // and works after the message is deleted for as long as the server keeps the file for the report.
+  // Capability moderation.report_files.v1.
+  optional string report_id = 3;
 }
 
 // What a download stream carries before its data.

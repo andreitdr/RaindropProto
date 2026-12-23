@@ -61,7 +61,7 @@ UploadRequest{data: …}
 ## `AttachmentService.Download`: server-streaming
 
 ```
-DownloadRequest{attachment_id, offset}
+DownloadRequest{attachment_id, offset, report_id?}
 ⇒ DownloadResponse{header: {ciphertext_size, offset}}
 ⇒ DownloadResponse{data: …} …
 ```
@@ -69,3 +69,7 @@ DownloadRequest{attachment_id, offset}
 - A client resuming a download asks from the size of the partial file it already has, and appends.
 - Every failure is `attachment_not_found`, whether the file never existed, is in a channel the caller
   cannot see, or is not attached yet. Ids therefore cannot be probed.
+- With `report_id` the file is read as part of that report (`moderation.report_files.v1`). It needs
+  `administrator` (`missing_permission` otherwise), not sight of the channel, so it also works for direct
+  messages, deleted messages and deleted channels. A file that is not in that report, or whose key has been
+  erased or was never sent, is `attachment_not_found`.

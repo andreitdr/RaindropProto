@@ -154,6 +154,14 @@ review on top:
 - Who may see and close a report is who is sent its events: `message_reported` (`ServerEvent` 4) when it is
   filed and `message_report_updated` (36) when its status changes, to holders of `administrator`, whichever
   channel it came from. `manage_messages` alone does not open reports.
+- Files (capability `moderation.report_files.v1`, always advertised): the reporter may send the 32-byte keys of
+  the message's files and thumbnails in `ReportMessageRequest.revealed_files`, with an edit's report too. An id
+  the message does not carry is ignored, so an author naming a bogus file cannot block reports. `body` may then
+  be empty when the message carries files.
+- `MessageReport.files` (`ReportedFile`, field 16) is copied from what the server stored, apart from the key,
+  and has no file name, because nothing proves one. The key is absent if the reporter sent none, and once the
+  server has erased it, a week after the report closed.
+- An administrator fetches one with `DownloadRequest.report_id`, see [streams](streams.md).
 - Errors: `report_not_found`, `invalid_report_status`, and `invalid_reason` for a long note, see
   [errors](errors.md).
 
