@@ -288,6 +288,11 @@ message ReportMessageRequest {
   // message does not carry is ignored. Sent with an edit too, whose attestation covers no files.
   // Capability moderation.report_files.v1; an older server ignores it.
   repeated RevealedFile revealed_files = 10;
+  // The device certificate the encryption proved the sender had. Decides only when the attestation is not
+  // by the key registered for that device: an account can certify two keys for one device and join a
+  // group with the one the server does not know. It counts if the same identity key certified both.
+  // An older server ignores it.
+  optional bytes sender_certificate = 11;
 }
 
 // Updates a message.

@@ -138,7 +138,12 @@ is one of its two members. Capability `messages.disappearing.v1`.
 ## Reports
 
 A member reports an encrypted message with `ReportMessage`, revealing its text and the author device's
-attestation; the server checks it and keeps it as a `MessageReport`. Capability `moderation.reports.v1` adds
+attestation; the server checks it and keeps it as a `MessageReport`. Clients check the attestation too, and hide
+a text, files or edit payload that could not be reported, so a new way of attesting needs a new payload type.
+`sender_certificate` (field 11) is the device certificate the encryption proved the sender had: it counts when the
+attestation is not by the key registered for that device and the same identity key certified both, and an older
+server ignores it. The reported `body` may be as long as an encrypted message (64 KiB of UTF-8 by default). File
+names, mentions and the reply target are not covered by the attestation. Capability `moderation.reports.v1` adds
 review on top:
 
 - `MessageReport.status` (`ReportStatus`, field 11) is open, resolved or dismissed; `UNSPECIFIED`, from a
